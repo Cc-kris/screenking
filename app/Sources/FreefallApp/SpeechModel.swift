@@ -123,10 +123,10 @@ struct SpeechRecognitionSection: View {
             Picker("Understand speech with", selection: $state.speechModel) {
                 Text("Cloud").tag("")
                 ForEach(LocalSpeechModel.all.filter { models.state($0.id) == .ready || $0.id == state.speechModel }) {
-                    Text($0.name + " (on this Mac)").tag($0.id)
+                    Text($0.name + "（本机）").tag($0.id)
                 }
             }
-            Text(note).font(T.callout).foregroundStyle(P.ink2)
+            Text(zh(note)).font(T.callout).foregroundStyle(P.ink2)
         }
         .onAppear { models.refresh() }
         Section(header: FormHeader("Models on this Mac")) {
@@ -167,7 +167,7 @@ struct SpeechRecognitionSection: View {
                     .disabled(models.working != nil)
                 }
             }
-            Text(m.note).font(T.callout).foregroundStyle(P.ink2)
+            Text(zh(m.note)).font(T.callout).foregroundStyle(P.ink2)
             if case .failed(let why) = models.state(m.id) { Text(why).font(T.callout).foregroundStyle(.red) }
             if let why = models.removalErrors[m.id] { Text(why).font(T.callout).foregroundStyle(.red) }
         }
@@ -175,7 +175,7 @@ struct SpeechRecognitionSection: View {
 
     var note: String {
         state.speechModel.isEmpty
-            ? "Your voice goes to a cloud service. Download a model below (from Hugging Face) to transcribe on this Mac instead, with no key."
-            : "Used for the talk keys. Your voice stays on this Mac; the text of what you say still goes to your model. Live mode stays off while a model here is in use, because it streams your voice to its model."
+            ? "语音会发送到云服务。也可以下载下方的模型（来自 Hugging Face），在本机进行转录且无需密钥。"
+            : "可按住快捷键说话，也可在菜单栏开启「本地实时模式」。麦克风会持续开启，停顿后自动执行听到的指令。音频留在本机，识别文字和任务所需的屏幕内容会发送给所选模型。云端实时模式已停用。"
     }
 }

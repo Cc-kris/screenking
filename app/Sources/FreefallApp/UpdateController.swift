@@ -92,12 +92,12 @@ final class UpdateController: NSObject {
 
     var menuTitle: String {
         switch phase {
-        case .idle: return "Check for Updates…"
-        case .checking: return "Checking for Updates…"
-        case .available(let o): return "Download Freefall \(o.version)…"
-        case .downloading(let o, let pct): return "Downloading Freefall \(o.version)… \(pct)%"
-        case .ready(let o, _): return "Restart to Install Freefall \(o.version)…"
-        case .installing: return "Installing…"
+        case .idle: return "检查更新…"
+        case .checking: return "正在检查更新…"
+        case .available(let o): return "下载 Freefall \(o.version)…"
+        case .downloading(let o, let pct): return "正在下载 Freefall \(o.version)… \(pct)%"
+        case .ready(let o, _): return "重启并安装 Freefall \(o.version)…"
+        case .installing: return "正在安装…"
         }
     }
 
@@ -151,7 +151,7 @@ final class UpdateController: NSObject {
         case .notifyOnly:
             if case .available(let o) = outcome {
                 phase = .available(o)
-                state.updateNote = "Freefall \(o.version) is available (you have \(o.current))."
+                state.updateNote = "Freefall \(o.version) 已发布，当前版本为 \(o.current)。"
             }
         case .tellUser(let words):
             switch outcome {
@@ -166,10 +166,10 @@ final class UpdateController: NSObject {
 
     func askToDownload(_ o: UpdateCheck.Offer) {
         state.updateNote = nil
-        let a = alert("Freefall \(o.version) is available (you have \(o.current)). Download?",
-                      "\(ByteCountFormatter.string(fromByteCount: o.asset.size, countStyle: .file)) from GitHub. "
-                      + "Freefall checks its signature before anything is installed.",
-                      buttons: ["Download", "Later", "Release notes"])
+        let a = alert("Freefall \(o.version) 已发布，当前版本为 \(o.current)。是否下载？",
+                      "从 GitHub 下载 \(ByteCountFormatter.string(fromByteCount: o.asset.size, countStyle: .file))。"
+                      + "安装前会验证签名。",
+                      buttons: ["Download", "稍后", "版本说明"])
         switch a {
         case .alertFirstButtonReturn: download(o)
         case .alertThirdButtonReturn: if let u = o.notesURL { NSWorkspace.shared.open(u) }
@@ -217,9 +217,9 @@ final class UpdateController: NSObject {
     }
 
     func askToRestart(_ o: UpdateCheck.Offer, _ s: UpdateInstaller.Staged) {
-        var info = "Freefall \(o.version) is downloaded and verified. Freefall quits and opens again."
+        var info = "已下载并验证 Freefall \(o.version)。应用将退出并重新打开。"
         if let note = s.note { info += "\n\n" + note }
-        let a = alert("Ready. Restart and install?", info, buttons: ["Restart", "Later"], safeDefault: 1)
+        let a = alert("已就绪，是否重启并安装？", info, buttons: ["重启", "稍后"], safeDefault: 1)
         guard a == .alertFirstButtonReturn else { return }
         if case .waitForTask(let why) = UpdateCheck.installGate(taskRunning: taskRunning) {
             tell(why, releases: nil)
@@ -230,10 +230,11 @@ final class UpdateController: NSObject {
 
     func install(_ s: UpdateInstaller.Staged) {
         guard !appURL.path.contains("/AppTranslocation/") else {
-            return fail("macOS is running Freefall from a temporary copy. Move Freefall to Applications, open it "
-                        + "from there, then check again.", releases: nil)
+            return fail("macOS 正在运行 Freefall 的临时副本。请先将应用移到「应用程序」文件夹，"
+                        + "然后从那里打开并重新检查。", releases: nil)
         }
         phase = .installing
+        state.endContinuous()
         state.session?.close()
         state.brain.stop()
         do {
@@ -269,11 +270,12 @@ final class UpdateController: NSObject {
 
     func askToRollback() {
         guard let old = installer.rollbackVersion else { return }
-        let a = alert("Go back to Freefall \(old)?",
-                      "Freefall \(current)'s brain did not start twice in a row. Going back restores the version you "
-                      + "had before the update.", buttons: ["Go back to \(old)", "Keep \(current)"], safeDefault: 1)
+        let a = alert("是否回退到 Freefall \(old)？",
+                      "Freefall \(current) 连续两次无法启动本机服务。回退将恢复"
+                      + "更新前使用的版本。", buttons: ["回退到 \(old)", "保留 \(current)"], safeDefault: 1)
         guard a == .alertFirstButtonReturn else { return }
         if case .waitForTask(let why) = UpdateCheck.installGate(taskRunning: taskRunning) { return tell(why, releases: nil) }
+        state.endContinuous()
         state.session?.close()
         state.brain.stop()
         do {
@@ -288,14 +290,14 @@ final class UpdateController: NSObject {
     // MARK: - Words
 
     func fail(_ words: String, releases: URL?) {
-        if alert("Freefall could not update", words, buttons: releases == nil ? ["OK"] : ["OK", "View releases"])
+        if alert("Freefall 更新失败", words, buttons: releases == nil ? ["OK"] : ["OK", "查看发布版本"])
             == .alertSecondButtonReturn, let releases {
             NSWorkspace.shared.open(releases)
         }
     }
 
     func tell(_ words: String, releases: URL?) {
-        if alert(words, "", buttons: releases == nil ? ["OK"] : ["OK", "View releases"]) == .alertSecondButtonReturn,
+        if alert(words, "", buttons: releases == nil ? ["OK"] : ["OK", "查看发布版本"]) == .alertSecondButtonReturn,
            let releases {
             NSWorkspace.shared.open(releases)
         }
@@ -309,9 +311,9 @@ final class UpdateController: NSObject {
     func alert(_ title: String, _ info: String, buttons: [String], safeDefault: Int? = nil) -> NSApplication.ModalResponse {
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
-        a.messageText = title
-        a.informativeText = info
-        for b in buttons { a.addButton(withTitle: b) }
+        a.messageText = zh(title)
+        a.informativeText = zh(info)
+        for b in buttons { a.addButton(withTitle: zh(b)) }
         if let i = safeDefault, a.buttons.indices.contains(i) {
             for b in a.buttons { b.keyEquivalent = "" }
             a.buttons[i].keyEquivalent = "\r"

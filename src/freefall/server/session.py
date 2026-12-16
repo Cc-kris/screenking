@@ -307,6 +307,10 @@ class Session:
         # (audio/early.py); one per recording, handed to listen() at the end.
         # It only transcribes: nothing is planned or run before the release.
         self.early = None
+        self.continuous = None
+        self.continuous_job = None
+        self.continuous_pending = None
+        self.continuous_busy = False
         self.warming = None  # the chosen provider getting ready (warm_provider)
         self.display = 0
         self.live = None
@@ -494,6 +498,7 @@ class Session:
             # Speech-to-text runs on this Mac (whisper-local): the app says
             # "your voice stays on this Mac" only when its brain reports this.
             voice_local=voice_stays_local(self.cfg),
+            **({"continuous_voice": self.cfg.stt} if self.continuous_ready() else {}),
             **({"routines": True} if "routines" in self.capabilities else {}),
             **({"owner_proof": self.owner_proof} if self.owner_proof else {}),
         )
@@ -514,11 +519,57 @@ class Session:
         except Exception as exc:
             log(f"provider warm-up skipped: {type(exc).__name__}")
 
+    def continuous_ready(self):
+        return is_local(self.cfg.stt) and speech_problem(self.cfg.stt) is None
+
+    async def set_continuous(self, on):
+        if type(on) is not bool:
+            raise ValueError("invalid continuous voice flag")
+        if on:
+            if self.live or self.guard_tripped() or not self.continuous_ready():
+                await self.emit("continuous.state", on=False)
+                return
+            if self.continuous is None:
+                self.continuous = EnergyVAD(rate=24000)
+        else:
+            self.continuous = self.continuous_pending = None
+            job = self.continuous_job
+            self.continuous_job = None
+            if job and not job.done() and job is not asyncio.current_task():
+                job.cancel()
+                await asyncio.gather(job, return_exceptions=True)
+        await self.emit("continuous.state", on=on)
+
+    def continuous_audio(self, payload):
+        vad = self.continuous
+        if vad is None or self.guard_tripped() or self.live or not is_local(self.cfg.stt):
+            return
+        if len(payload) % 2 or len(payload) > 1920:
+            raise ValueError("expected at most 40 ms of PCM16")
+        for event in vad.feed(payload):
+            if event.kind == "start":
+                self.continuous_busy = self.turn_busy()
+            elif event.kind == "end":
+                # Keep at most one follow-up while Whisper is finishing. A
+                # sentence heard during a task can stop it, never queue actions.
+                self.continuous_pending = (event.pcm, self.continuous_busy or self.turn_busy())
+                if self.continuous_job is None or self.continuous_job.done():
+                    self.continuous_job = asyncio.create_task(self.listen_continuously(vad))
+
+    async def listen_continuously(self, vad):
+        while self.continuous is vad and self.continuous_pending and is_local(self.cfg.stt):
+            pcm, busy = self.continuous_pending
+            self.continuous_pending = None
+            await self.listen(pcm, vad=vad, busy=busy)
+
     def media(self, msg):
         kind, ts, seq = HEADER.unpack_from(msg)
         if not math.isfinite(ts) or ts < 0:
             raise ValueError("invalid timestamp")
         payload = msg[HEADER.size :]
+        if kind == 4:  # Never fall through to cloud Live or push-to-talk.
+            self.continuous_audio(payload)
+            return
         if kind == 2 and self.live is not None:
             if len(payload) % 2:
                 raise ValueError("invalid PCM16")
@@ -656,6 +707,8 @@ class Session:
             # Speech-to-text writes noise as tags ("[BLANK_AUDIO]", "(coughing)"):
             # those are not a request, so nothing is planned for them.
             text = clean_transcript(text)
+            if vad is not None and (self.continuous is not vad or not text):
+                return
             if not text:
                 await self.emit("error", code="audio", message="No speech heard")
                 return
@@ -667,6 +720,11 @@ class Session:
                 await self.stop()
                 return
             if not self.guard_tripped():
+                if vad is not None:
+                    if busy or self.turn_busy():
+                        await self.emit("error", code="audio_busy", message="任务执行中，请完成后再说")
+                        return
+                    self.request_pointer = _point(self.state.get("pointer"))
                 await self.start(text, user=True)  # spoken by the user
         except MissingSTTKey as exc:
             await self.audio_error(
@@ -757,6 +815,8 @@ class Session:
                 # Readers wake on a push; this frame may only match now that
                 # its capture time is known (_settle, ring.shows_after).
                 self.ring.notify()
+            case "input.audio.continuous":
+                await self.set_continuous(d.get("on"))
             case "input.audio.end":
                 if self.audio_overflow:
                     self.audio_overflow = False
@@ -1421,7 +1481,7 @@ class Session:
     async def live_start(self, provider=None, speak=False):
         from ..live import LiveAgent, ProviderGrounder, Resolver, fallbacks, make_backend
 
-        if self.live is not None or self.guard_tripped():
+        if self.live is not None or self.continuous is not None or self.guard_tripped():
             return
         self.live_starts += 1  # before any await or refusal: this attempt reports for itself
         cfg = self.cfg
@@ -1636,6 +1696,8 @@ class Session:
 
     async def stop(self, notify=True):
         self.stopping = True
+        was_continuous = self.continuous is not None
+        self.continuous = self.continuous_pending = None
         try:
             cancelled = []
             tools = []
@@ -1646,7 +1708,7 @@ class Session:
                 # Live `task stop` tool runs this and must finish it).
                 tools = self.live.cancel_tools()
             self.fresh_after = self.clock.now()
-            for job in (self.transcription, self.job):
+            for job in (self.transcription, self.continuous_job, self.job):
                 if job and not job.done() and job != asyncio.current_task():
                     job.cancel()
                     cancelled.append(job)
@@ -1668,6 +1730,8 @@ class Session:
             # Never leave the session busy for good, even when the caller is
             # cancelled while waiting.
             self.stopping = False
+        if was_continuous and (notify or self.guard_tripped()):
+            await self.emit("continuous.state", on=False)
         if notify:
             await self.label("Paused")
             await self.publish_tasks()

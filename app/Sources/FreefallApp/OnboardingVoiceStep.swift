@@ -24,15 +24,15 @@ extension OnboardingView {
                 Text("to talk, in any app.").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
             }
             .accessibilityElement(children: .ignore)
-            .obLabel("Hold \(state.companion.talk.words) to talk, in any app. Change it in Settings > Shortcuts.")
+            .obLabel("在任意应用中按住 \(state.companion.talk.words) 说话。可在「设置」的「快捷键」中更改。")
 
             speechModelList
 
-            OBSwitch(title: "Also speak replies", detail: "Off by default. Answers are always written on screen; this reads them out loud too.",
-                     isOn: $state.voiceOn, hint: "Turns spoken replies on or off. Answers stay written on screen either way.")
+            OBSwitch(title: "同时朗读回复", detail: "默认关闭。回答始终会显示在屏幕上，开启后也会朗读。",
+                     isOn: $state.voiceOn, hint: "开关语音播报。无论是否开启，屏幕都会显示文字回答。")
             if state.voiceOn {
                 HStack(spacing: 12) {
-                    OBSegments(label: "Reply voice", options: [(SpeechSettings.Engine.system, "On this Mac"), (.openai, "OpenAI")],
+                    OBSegments(label: "播报声音", options: [(SpeechSettings.Engine.system, "在这台 Mac 上"), (.openai, "OpenAI")],
                                selection: Binding(get: { state.voiceEngine }, set: { e in
                                    state.voiceEngine = e
                                    state.voiceName = ""
@@ -50,9 +50,9 @@ extension OnboardingView {
     }
 
     var voiceNote: String {
-        if state.voiceEngine == .system { return "Spoken on this Mac. Nothing leaves it." }
+        if state.voiceEngine == .system { return "在这台 Mac 上朗读，不会发送任何内容。" }
         return state.keyIsSaved("OPENAI_API_KEY")
-            ? "Each reply's text goes to OpenAI." : "Needs an OpenAI key. Until then it speaks on this Mac."
+            ? "每条回复的文字都会发送给 OpenAI。" : "需要 OpenAI 密钥。添加前会使用本机语音播报。"
     }
 
     // MARK: Speech to text
@@ -78,7 +78,7 @@ extension OnboardingView {
             }
             .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(OB.line, lineWidth: 1))
-            Text(speechNote).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+            Text(zh(speechNote)).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -99,17 +99,17 @@ extension OnboardingView {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(m.name).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
-                    Text(m.isDefault ? "Recommended · \(m.size)" : m.size).font(.callout).foregroundStyle(OB.ink2)
+                    Text(m.isDefault ? "推荐 · \(m.size)" : m.size).font(.callout).foregroundStyle(OB.ink2)
                 }
                 if case .downloading(let p) = s {
                     HStack(spacing: 8) {
                         OBProgressBar(value: p).frame(width: 180)
-                        Text("Downloading \(Int(p * 100))%").font(.callout.monospacedDigit()).foregroundStyle(OB.ink2)
+                        Text("正在下载 \(Int(p * 100))%").font(.callout.monospacedDigit()).foregroundStyle(OB.ink2)
                     }
                 } else if case .failed(let why) = s {
                     Text(why).font(.callout).foregroundStyle(OB.ink).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text(m.note).font(.callout).foregroundStyle(OB.ink2).lineLimit(1)
+                    Text(zh(m.note)).font(.callout).foregroundStyle(OB.ink2).lineLimit(1)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -125,21 +125,21 @@ extension OnboardingView {
         case .checking, .unavailable:
             if speech.available && !speech.needsRuntime && !isStatic { ProgressView().controlSize(.small) }
         case .missing, .failed:
-            Button(s == .missing ? "Download" : "Try again") { download(m) }
+            Button(s == .missing ? "Download" : "重试") { download(m) }
                 .buttonStyle(OBSecondaryButton())
                 .disabled(speech.working != nil || speech.needsRuntime || !speech.available)
-                .obControl("Download \(m.name)", hint: "Downloads \(m.size) once from Hugging Face, checks every file, then keeps your voice on this Mac")
+                .obControl("下载 \(m.name)", hint: "从 Hugging Face 一次性下载 \(m.size)，验证所有文件后在本机处理语音")
         case .downloading:
             Button("Cancel") { speech.cancel() }
                 .buttonStyle(OBSecondaryButton())
-                .obControl("Cancel download", hint: "Stops the \(m.name) download. Nothing half-downloaded is kept.")
+                .obControl("Cancel download", hint: "停止下载 \(m.name)，不会保留未完成的文件。")
         case .ready:
             if inUse {
-                OBStatusTag(on: true, onText: "In use").obLabel("\(m.name): in use")
+                OBStatusTag(on: true, onText: "In use").obLabel("\(m.name) 正在使用")
             } else {
                 Button("Use") { state.speechModel = m.id }
                     .buttonStyle(OBSecondaryButton())
-                    .obControl("Use \(m.name)", hint: "Already on this Mac. Turns your speech into text here.")
+                    .obControl("使用 \(m.name)", hint: "Already on this Mac. Turns your speech into text here.")
             }
         }
     }
@@ -186,6 +186,6 @@ struct OBProgressBar: View {
         .frame(height: 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Download progress")
-        .accessibilityValue("\(Int(value * 100)) percent")
+        .accessibilityValue("\(Int(value * 100))%")
     }
 }

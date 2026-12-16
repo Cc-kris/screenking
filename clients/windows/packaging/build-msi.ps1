@@ -68,6 +68,23 @@ Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\freefall-windows
 & $HostPython -I (Join-Path $Root "scripts\ci\check_msi.py") imports (Join-Path $Stage "bin\freefall-windows.exe")
 if ($LASTEXITCODE -ne 0) { throw "the client needs a Visual C++ runtime DLL (see above)" }
 
+Write-Host "Building and testing the Windows settings application"
+$Framework = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319"
+$Settings = Join-Path $Stage "Freefall.exe"
+$Speech = Join-Path $Framework "WPF\System.Speech.dll"
+if (-not (Test-Path -LiteralPath $Speech)) {
+  $Speech = (Get-ChildItem -LiteralPath "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Speech" -Recurse -Filter System.Speech.dll |
+    Select-Object -First 1).FullName
+}
+& (Join-Path $Framework "csc.exe") /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
+  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll `
+  /reference:System.Security.dll "/reference:$Speech" "/out:$Settings" (Join-Path $Root "clients\windows\Settings.cs")
+if ($LASTEXITCODE -ne 0) { throw "Windows settings build failed" }
+$Test = Start-Process -FilePath $Settings -ArgumentList "--self-test" -PassThru
+if (-not $Test.WaitForExit(30000)) { $Test.Kill(); throw "Windows settings self-test timed out" }
+if ($Test.ExitCode -ne 0) { throw "Windows settings self-test failed: $($Test.ExitCode)" }
+Write-Host "Windows settings and DPAPI self-test passed"
+
 Write-Host "2/4 python.org embeddable Python $PythonVersion, checked and signed"
 $PythonUrl = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
 $Archive = Join-Path $Out "python-embed.zip"

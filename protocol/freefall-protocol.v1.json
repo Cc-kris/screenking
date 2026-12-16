@@ -17,7 +17,8 @@
     "kinds": {
       "1": {"name": "screen_frame", "direction": "client-to-brain", "payload": "JPEG"},
       "2": {"name": "audio_in", "direction": "client-to-brain", "payload": "PCM16 24 kHz mono"},
-      "3": {"name": "voice_out", "direction": "brain-to-client", "payload": "PCM16 24 kHz mono"}
+      "3": {"name": "voice_out", "direction": "brain-to-client", "payload": "PCM16 24 kHz mono"},
+      "4": {"name": "continuous_local_audio", "direction": "client-to-brain", "payload": "PCM16 24 kHz mono; loopback brain with ready on-device STT only"}
     },
     "frame_meta_event": "media.frame.meta"
   },
@@ -76,7 +77,7 @@
           "live.start", "live.stop", "ax.result", "ax.elements", "memory.set", "answer.insert", "draw.event", "routines.set",
           "session.created", "computer.label.updated", "computer.commands", "computer.safety.started",
           "computer.safety.finished", "confirm.request", "ink.draw", "say", "task.updated", "clock.report", "error",
-          "live.state", "live.transcript", "live.activity", "ax.query"
+          "live.state", "live.transcript", "live.activity", "ax.query", "input.audio.continuous", "continuous.state"
         ]},
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "session": {"type": ["string", "null"], "maxLength": 128},
@@ -87,6 +88,8 @@
         {"if": {"properties": {"type": {"const": "session.create"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/SessionCreate"}}}},
         {"if": {"properties": {"type": {"const": "input.text.append"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/InputTextAppend"}}}},
         {"if": {"properties": {"type": {"const": "input.audio.end"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/Empty"}}}},
+        {"if": {"properties": {"type": {"const": "input.audio.continuous"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/ContinuousRequest"}}}},
+        {"if": {"properties": {"type": {"const": "continuous.state"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/ContinuousState"}}}},
         {"if": {"properties": {"type": {"const": "computer.command.results"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/CommandResults"}}}},
         {"if": {"properties": {"type": {"const": "computer.input.nack"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/InputNack"}}}},
         {"if": {"properties": {"type": {"enum": ["task.activate", "task.dismiss", "task.finish"]}}}, "then": {"properties": {"data": {"$ref": "#/$defs/TaskAction"}}}},
@@ -120,6 +123,16 @@
     "BrainEnvelope": {
       "description": "The brain always fills id, session and ts.",
       "required": ["type", "id", "session", "ts", "data"]
+    },
+    "ContinuousRequest": {
+      "x-events": ["input.audio.continuous"], "x-direction": "client-to-brain",
+      "type": "object", "required": ["on"], "additionalProperties": false,
+      "properties": {"on": {"type": "boolean"}}, "examples": [{"on": true}]
+    },
+    "ContinuousState": {
+      "x-events": ["continuous.state"], "x-direction": "brain-to-client",
+      "type": "object", "required": ["on"], "additionalProperties": false,
+      "properties": {"on": {"type": "boolean"}}, "examples": [{"on": false}]
     },
     "Empty": {
       "x-events": ["input.audio.end", "live.stop"], "x-direction": "client-to-brain",

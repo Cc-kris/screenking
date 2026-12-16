@@ -6,6 +6,7 @@ public enum EventType {
     public static let sessionCreate = "session.create"
     public static let inputTextAppend = "input.text.append"
     public static let inputAudioEnd = "input.audio.end"
+    public static let inputAudioContinuous = "input.audio.continuous"
     public static let commandResults = "computer.command.results"
     public static let inputNack = "computer.input.nack"
     public static let taskActivate = "task.activate"
@@ -27,6 +28,7 @@ public enum EventType {
     public static let drawEvent = "draw.event"
     // brain -> client
     public static let liveState = "live.state"
+    public static let continuousState = "continuous.state"
     public static let liveTranscript = "live.transcript"
     public static let liveActivity = "live.activity"
     public static let axQuery = "ax.query"

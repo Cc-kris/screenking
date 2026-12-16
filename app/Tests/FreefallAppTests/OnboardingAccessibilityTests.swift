@@ -79,16 +79,16 @@ func spoken(_ step: OnboardingStep, _ state: AppState) async -> [OBAccessibility
 let expectedLabels: [OnboardingStep: [String]] = [
     .agent: ["Step 1 of 3: Agent", "Pick your agent", "See it work first: try scroll down", "Signed in on this Mac", "Use ChatGPT", "Check again",
              "Configure manually", "Just looking? Use the Demo model", "Skip", "Continue"],
-    .share: ["Step 1 of 3: Agent, what is sent", "What is sent, and to whom", "Freefall sends your screen",
-             "Share: Whole screen", "Share: Private mode: one app", "Back", "I understand"],
-    .permissions: ["Step 2 of 3: Permissions", "Let Freefall see, hear and act", "Accessibility: ", "Screen Recording: ",
-                   "Microphone: ", "Back", "Continue"],
-    .voice: ["Step 3 of 3: Voice", "Talk to it", "to talk, in any app", "Speech to text", "Download Parakeet v3",
-             "Cloud speech to text", "Also speak replies", "Reply voice: On this Mac", "Reply voice: OpenAI",
+    .share: ["第 1 步，共 3 步，\(zh("Agent"))，发送内容", "发送哪些内容，以及发送给谁",
+             "\(zh("Share"))：整个屏幕", "\(zh("Share"))：隐私模式：单个应用", "Back", "I understand"],
+    .permissions: ["第 2 步，共 3 步，\(zh("Permissions"))", "授予屏幕、麦克风和操作权限", "\(zh("Accessibility"))已授权",
+                   "\(zh("Screen Recording"))尚未授权", "\(zh("Microphone"))尚未授权", "Back", "Continue"],
+    .voice: ["第 3 步，共 3 步，\(zh("Voice"))", "用语音发出指令", "在任意应用中按住", "Speech to text", "下载 Parakeet v3",
+             "Cloud speech to text: in use", "同时朗读回复", "播报声音：在这台 Mac 上", "播报声音：OpenAI",
              "Play a test reply", "Skip", "Continue"],
-    .practice: ["Practice, optional", "Try it safely", "Show me", "Practice: ", "on your screen", "Mode: Background",
-                "Mode: Guide", "Press Escape twice to stop everything", "asks first", "to open Freefall from any app",
-                "Open Freefall at login", "Remember my recent tasks", "Back", "Done"],
+    .practice: ["三步设置已完成，可选择练习", "安全试用", "Show me", "练习 · ", "在自己的屏幕上", "模式：后台模式",
+                "模式：引导模式", "连按两次 Esc 即可停止所有操作", "会先询问你", "可在任意应用中打开 Freefall",
+                "登录时打开 Freefall", "记住最近的任务", "Back", "Done"],
 ]
 
 @MainActor
@@ -98,7 +98,7 @@ let expectedLabels: [OnboardingStep: [String]] = [
         let entries = await spoken(step, state)
         let labels = entries.map(\.label)
         #expect(entries.contains { $0.control }, "\(step.name): no controls")
-        for want in expectedLabels[step] ?? [] {
+        for want in (expectedLabels[step] ?? []).map(zh) {
             #expect(labels.contains { $0.contains(want) }, "\(step.name): nothing labelled \"\(want)\"")
         }
         for e in entries {
@@ -112,7 +112,7 @@ let expectedLabels: [OnboardingStep: [String]] = [
 @Test func skipIsNeverOfferedOnTheDisclosureOrPermissions() async {
     let state = onboardingState()
     for step in OnboardingStep.allCases {
-        let offersSkip = await spoken(step, state).contains { $0.control && $0.label == "Skip" }
+        let offersSkip = await spoken(step, state).contains { $0.control && $0.label == zh("Skip") }
         #expect(offersSkip == OnboardingFlow.walked(to: step).canSkip, "\(step.name)")
         if step == .share || step == .permissions { #expect(!offersSkip, "\(step.name) offers Skip") }
     }
@@ -131,13 +131,13 @@ let expectedLabels: [OnboardingStep: [String]] = [
     var labels = await spoken(.agent, state).map(\.label)
     #expect(labels.contains("Use ChatGPT") && labels.contains("Configure manually"))
     // Folded while an account is signed in and no key is saved: no key field yet.
-    #expect(!labels.contains("OpenAI API key"))
+    #expect(!labels.contains("OpenAI API 密钥"))
     // Nothing signed in: the manual setup is open, with the checked key field.
     state.agentAccounts = [.codex: .signedOut, .claude: .missing, .antigravity: .timedOut]
     labels = await spoken(.agent, state).map(\.label)
     #expect(!labels.contains("Use ChatGPT"))
     #expect(labels.contains("No signed-in agent found on this Mac. Set one up below."))
-    #expect(labels.contains("OpenAI API key") && labels.contains("Check and save key"))
+    #expect(labels.contains("OpenAI API 密钥") && labels.contains(zh("Check and save key")))
     // A Claude sign-in leads to an Anthropic key, never to the Claude plan.
     state.agentAccounts = [.codex: .missing, .claude: .signedIn, .antigravity: .missing]
     labels = await spoken(.agent, state).map(\.label)

@@ -6,6 +6,19 @@ Each text frame is one JSON envelope `{type, id, session, ts, data}` and
 validates against the schema; binary frames carry media with a 13-byte header
 (`x-media`).
 
+## Continuous on-device speech
+
+Only a loopback session reporting `voice_local: true` and `continuous_voice`
+equal to the selected installed model can receive continuous audio. After
+explicit opt-in, send `input.audio.continuous` with `{"on": true}` and wait
+for `continuous.state` with `{"on": true}` before opening the microphone.
+Use kind 4 (40 ms of mono PCM16 at 24 kHz), never kind 2. The brain splits
+at about 500 ms of silence. It discards empty transcripts and accepts stop
+words during a task. The client mutes spoken replies to prevent feedback.
+Switching off drops pending speech without cancelling an existing task.
+Double Esc or a spoken stop also cancels the task. No automatic opt-in
+after a disconnect or relaunch.
+
 ## What the file holds
 
 - `$defs/Envelope`: the envelope, the list of event types, and which `data`

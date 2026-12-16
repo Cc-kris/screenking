@@ -44,15 +44,15 @@ public struct CompanionNotice: Equatable, Sendable {
         let short: String
         switch code {
         case "timeout":
-            short = "Took too long, so I stopped"
+            short = zh("Took too long, so I stopped")
         case "stuck":
-            short = "Stuck on the same step, so I stopped"
+            short = zh("Stuck on the same step, so I stopped")
         case "max_turns":
-            short = "Ran out of steps before finishing"
+            short = zh("Ran out of steps before finishing")
         case "unverified":
-            short = "Done, but I could not confirm it"
+            short = zh("Done, but I could not confirm it")
         case "instant":
-            short = "That command did not run"
+            short = zh("That command did not run")
         case "insert":
             short = "Insert did not run"
         case "agent_acting":
@@ -60,9 +60,9 @@ public struct CompanionNotice: Equatable, Sendable {
         case "acting_lock":
             short = "Cannot create the acting lock"
         case "audio", "audio_busy", "audio_empty":
-            short = "I could not hear that"
+            short = zh("I could not hear that")
         case "capture_start":
-            short = "Screen capture stopped"
+            short = zh("Screen capture stopped")
         default:
             short = modelProblem(lower)?.short ?? "That did not work"
         }
@@ -107,23 +107,23 @@ public struct CompanionNotice: Equatable, Sendable {
     public static func reconnecting(reason: String, attempt: Int, of total: Int) -> CompanionNotice {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
-            short: "Lost the brain. Reconnecting",
-            full: "Freefall lost its connection to the brain" + (why.isEmpty ? "" : " (\(why))")
-                + ". It is reconnecting by itself (try \(attempt) of \(total)). Nothing runs until it is back.")
+            short: zh("Lost the brain. Reconnecting"),
+            full: zh("Freefall lost its connection to the brain") + (why.isEmpty ? "" : " (\(why))")
+                + zhFormat(". It is reconnecting by itself (try %@ of %@). Nothing runs until it is back.", String(attempt), String(total)))
     }
 
     /// Back after a lost connection.
     public static let reconnected = CompanionNotice(
-        short: "Back online",
-        full: "Freefall is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
+        short: zh("Back online"),
+        full: zh("Freefall is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it."))
 
     /// Every try failed: the user decides what next.
     public static func gaveUp(reason: String, tries: Int) -> CompanionNotice {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
-            short: "Can't reach the brain",
-            full: "Freefall could not reach the brain after \(tries) tries" + (why.isEmpty ? "" : " (\(why))")
-                + ". Check Settings > Brain, or ask again to try once more.")
+            short: zh("Can't reach the brain"),
+            full: zhFormat("Freefall could not reach the brain after %@ tries", String(tries)) + (why.isEmpty ? "" : " (\(why))")
+                + zh(". Check Settings > Brain, or ask again to try once more."))
     }
 
     // MARK: - Live

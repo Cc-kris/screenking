@@ -105,6 +105,7 @@ public struct SessionEvents {
     public var safety: (SafetyEvent, Bool) -> Void = { _, _ in }  // (event, finished)
     public var frame: (CapturedFrame) -> Void = { _ in }
     public var liveState: (LiveState) -> Void = { _ in }
+    public var continuousState: (Bool) -> Void = { _ in }
     public var liveTranscript: (LiveTranscript) -> Void = { _ in }
     public var liveActivity: (LiveActivity) -> Void = { _ in }
     public var axQuery: (AXQuery, Int, Double) -> Void = { _, _, _ in }  // (query, elements, ms)
@@ -899,8 +900,15 @@ public final class ClientSession {
             if let c = try? env.payload(SessionCreated.self), created(c) {
                 sessionID = c.session
                 seenCmds.reset()  // a new session numbers its commands from 1 again
+                continuousModel = c.voice_local == true && BrainLaunch.localEndpoint(config.brainURL.absoluteString) != nil
+                    ? c.continuous_voice : nil
                 events.connected(c)
             }
+        case EventType.continuousState:
+            guard let on = (try? env.payload([String: Bool].self))?["on"], continuousRequested else { return }
+            continuousActive = on
+            if !on { continuousRequested = false }
+            events.continuousState(on)
         case EventType.labelUpdated:
             if let l = try? env.payload(LabelUpdated.self) {
                 // The first response can take seconds. A confirmation
@@ -1042,7 +1050,7 @@ public final class ClientSession {
     /// A `say` line: the bubble, and the voice unless Live is talking itself.
     func say(_ text: String) {
         overlay?.model.say(text)
-        if live == nil, !stopped { speaker?.speak(text) }
+        if live == nil, !stopped, !continuousRequested { speaker?.speak(text) }
         events.say(text)
     }
 
@@ -1370,6 +1378,10 @@ public final class ClientSession {
         queue.removeAll()
         insertPending = false
         if scope == .escape {
+            if continuousRequested {
+                continuousRequested = false
+                events.continuousState(false)
+            }
             voice.flush()
             escapePressed()
         }
