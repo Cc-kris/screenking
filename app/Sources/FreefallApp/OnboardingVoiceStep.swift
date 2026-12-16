@@ -13,7 +13,7 @@ extension OnboardingView {
     @ViewBuilder var voiceStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Text("Hold").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+                Text("按住").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
                 if state.companion.talk == .defaultTalk {
                     OBKeycap(text: "⌃ control")
                     Text("+").font(.title3).foregroundStyle(OB.ink2)
@@ -21,7 +21,7 @@ extension OnboardingView {
                 } else {
                     OBKeycap(text: state.companion.talk.display)
                 }
-                Text("to talk, in any app.").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+                Text("即可在任意应用中说话").font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
             }
             .accessibilityElement(children: .ignore)
             .obLabel("在任意应用中按住 \(state.companion.talk.words) 说话。可在「设置」的「快捷键」中更改。")
@@ -38,10 +38,10 @@ extension OnboardingView {
                                    state.voiceName = ""
                                }))
                     Button { state.playTestReply() } label: {
-                        Label("Play a test reply", systemImage: "speaker.wave.2.fill").labelStyle(.titleAndIcon)
+                        Label("试听回复", systemImage: "speaker.wave.2.fill").labelStyle(.titleAndIcon)
                     }
                     .buttonStyle(OBSecondaryButton())
-                    .obControl("Play a test reply", hint: "Speaks one sample line in the chosen voice. No microphone needed.")
+                    .obControl("试听回复", hint: "试听所选语音，无需使用麦克风。")
                 }
                 Text(voiceNote).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             }
@@ -59,13 +59,13 @@ extension OnboardingView {
 
     @ViewBuilder var speechModelList: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Speech to text").font(.system(.headline)).foregroundStyle(OB.ink)
-                .obLabel("Speech to text").accessibilityAddTraits(.isHeader)
+            Text("语音转文字").font(.system(.headline)).foregroundStyle(OB.ink)
+                .obLabel("语音转文字").accessibilityAddTraits(.isHeader)
             if !speech.available {
-                Text("On-device speech needs Python 3.12 or 3.13 in this brain. You can still use the cloud, or set it up later in Settings > Voice.")
+                Text("本机语音识别需要 Python 3.12 或 3.13。你可以先使用云端识别，或稍后在「设置 > 语音」中配置。")
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             } else if speech.needsRuntime {
-                Text("On-device speech is not part of this brain. Freefall.dmg includes it. You can still use the cloud.")
+                Text("当前服务未包含本机语音识别。ScreenKing 安装包已包含此功能。你也可以使用云端识别。")
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 0) {
@@ -125,21 +125,21 @@ extension OnboardingView {
         case .checking, .unavailable:
             if speech.available && !speech.needsRuntime && !isStatic { ProgressView().controlSize(.small) }
         case .missing, .failed:
-            Button(s == .missing ? "Download" : "重试") { download(m) }
+            Button(s == .missing ? "下载" : "重试") { download(m) }
                 .buttonStyle(OBSecondaryButton())
                 .disabled(speech.working != nil || speech.needsRuntime || !speech.available)
                 .obControl("下载 \(m.name)", hint: "从 Hugging Face 一次性下载 \(m.size)，验证所有文件后在本机处理语音")
         case .downloading:
-            Button("Cancel") { speech.cancel() }
+            Button("取消") { speech.cancel() }
                 .buttonStyle(OBSecondaryButton())
-                .obControl("Cancel download", hint: "停止下载 \(m.name)，不会保留未完成的文件。")
+                .obControl("取消下载", hint: "停止下载 \(m.name)，不会保留未完成的文件。")
         case .ready:
             if inUse {
-                OBStatusTag(on: true, onText: "In use").obLabel("\(m.name) 正在使用")
+                OBStatusTag(on: true, onText: "正在使用").obLabel("\(m.name) 正在使用")
             } else {
-                Button("Use") { state.speechModel = m.id }
+                Button("使用") { state.speechModel = m.id }
                     .buttonStyle(OBSecondaryButton())
-                    .obControl("使用 \(m.name)", hint: "Already on this Mac. Turns your speech into text here.")
+                    .obControl("使用 \(m.name)", hint: "模型已在本机，可直接识别语音。")
             }
         }
     }
@@ -155,16 +155,16 @@ extension OnboardingView {
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(on ? OB.accentText : OB.ink2)
                 .frame(width: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Cloud").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
-                Text("No download. Your voice goes with your request, to the companies you agreed to.")
+                Text("云端").font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
+            Text("录音会发送给上方选择的云端语音服务商，并使用对应的 API 密钥。")
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
             if on {
-                OBStatusTag(on: true, onText: "In use").obLabel("Cloud speech to text: in use")
+                OBStatusTag(on: true, onText: "正在使用").obLabel("正在使用云端语音识别")
             } else {
-                Button("Use") { state.speechModel = "" }
+                Button("使用") { state.speechModel = "" }
                     .buttonStyle(OBSecondaryButton())
                     .obControl("Use cloud speech to text", hint: "Sends your voice with your request instead of keeping it on this Mac")
             }
@@ -185,7 +185,7 @@ struct OBProgressBar: View {
         }
         .frame(height: 6)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Download progress")
+        .accessibilityLabel("下载进度")
         .accessibilityValue("\(Int(value * 100))%")
     }
 }

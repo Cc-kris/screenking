@@ -14,15 +14,15 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
-      Name="Freefall"
-      Manufacturer="Freefall"
+      Name="ScreenKing"
+      Manufacturer="ScreenKing"
       Version="$(var.Version)"
       UpgradeCode="8CE23E8A-4ACA-422D-93C7-FC73103F1D20"
       Scope="perMachine"
       Language="2052"
       Codepage="936"
       Compressed="yes">
-    <MajorUpgrade DowngradeErrorMessage="已安装更高版本的 Freefall。" />
+    <MajorUpgrade DowngradeErrorMessage="已安装更高版本的 ScreenKing。" />
     <MediaTemplate EmbedCab="yes" />
 
     <!-- Apps and features: links. No Modify button (there is one feature):
@@ -32,7 +32,7 @@
     <Property Id="ARPHELPLINK" Value="https://github.com/walidboulanouar/freefall/issues" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="Freefall" />
+      <Directory Id="INSTALLFOLDER" Name="ScreenKing" />
     </StandardDirectory>
 
     <!-- Everything build-msi.ps1 staged: bin\, brain\, freefall.cmd, freefall-brain.cmd, LICENSE.txt. -->
@@ -41,7 +41,7 @@
     </ComponentGroup>
 
     <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="5B0D6E43-2C55-4B7A-9E0E-4C1E8F0B9A21">
-      <Environment Id="FreefallPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
+      <Environment Id="ScreenKingPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
     </Component>
 
     <!-- The Start menu entry, for all users (ProgramMenuFolder is the common

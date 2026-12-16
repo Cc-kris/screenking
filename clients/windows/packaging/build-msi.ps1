@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the Freefall MSI for Windows x64: the client and the bundled brain.
+  Build the ScreenKing MSI for Windows x64: the client and the bundled brain.
 
 .DESCRIPTION
   1. cargo build --locked --release of freefall-windows.
@@ -15,7 +15,7 @@
      (--require-hashes --no-deps, wheels only, PyPI only, no pip config), then
      the brain built offline from this checkout, by a host Python of the same
      minor version (the embeddable one has no pip).
-  4. WiX Toolset 5 (pinned) builds out\Freefall-<version>-x64.msi.
+  4. WiX Toolset 5 (pinned) builds out\ScreenKing-<version>-x64.msi.
 
   It builds a file. It does not sign, upload or publish anything. It prints
   the shipped executables, DLLs and .pyd files that are not signed (the
@@ -70,7 +70,7 @@ if ($LASTEXITCODE -ne 0) { throw "the client needs a Visual C++ runtime DLL (see
 
 Write-Host "Building and testing the Windows settings application"
 $Framework = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319"
-$Settings = Join-Path $Stage "Freefall.exe"
+$Settings = Join-Path $Stage "ScreenKing.exe"
 $Speech = Join-Path $Framework "WPF\System.Speech.dll"
 if (-not (Test-Path -LiteralPath $Speech)) {
   $Speech = (Get-ChildItem -LiteralPath "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Speech" -Recurse -Filter System.Speech.dll |

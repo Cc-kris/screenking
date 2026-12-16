@@ -110,7 +110,7 @@ def test_the_brain_starts_isolated():
 
 def test_windows_settings_cover_custom_models_privacy_tasks_and_voice():
     for label in (
-        "Freefall 设置与任务",
+        "ScreenKing 设置与任务",
         "拉取模型",
         "测试连通性",
         "主模型",

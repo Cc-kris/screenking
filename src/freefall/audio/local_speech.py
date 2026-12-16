@@ -167,7 +167,7 @@ MODELS = {
         "quantized",
     ),
 }
-DEFAULT = "parakeet:v3"
+DEFAULT = "whisper:turbo"
 
 
 def is_local(spec: str) -> bool:
@@ -362,7 +362,15 @@ class Model:
         if len(wave) < RATE // 10:
             return ""
         # The loaded model is shared. Override its default only for this utterance.
-        options = {"language": language_hint} if language_hint in MODELS[self.spec].languages else self.options
+        model = MODELS[self.spec]
+        # Whisper supports a broad language set and should honor an explicit
+        # locale even though its catalog entry does not enumerate languages.
+        # The NeMo models have a fixed language set, so keep validating those.
+        options = (
+            {"language": language_hint}
+            if language_hint and (model.kind == "whisper" or language_hint in model.languages)
+            else self.options
+        )
         return str(self.asr.recognize(wave, sample_rate=RATE, **options)).strip()
 
 

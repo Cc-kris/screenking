@@ -63,7 +63,7 @@ def test_newer_release_found(gh, feed_dir, key):
     assert out["status"] == "available"
     assert out["version"] == "0.3.0" and out["tag"] == "v0.3.0"
     assert out["asset"] == {
-        "name": "Freefall-macOS.dmg",
+        "name": "ScreenKing-macOS.dmg",
         "size": len(DMG),
         "sha256": hashlib.sha256(DMG).hexdigest(),
         "team_id": "ABCDE12345",
@@ -218,20 +218,20 @@ def test_download_verifies_and_writes_only_into_folder(gh, feed_dir, key, tmp_pa
     seen = []
     out = update.download("0.2.0", out_dir, "macos-arm64", feed(gh, keys), progress=lambda g, t: seen.append(g))
     assert out["status"] == "downloaded"
-    assert Path(out["path"]) == out_dir / "Freefall-macOS.dmg"
+    assert Path(out["path"]) == out_dir / "ScreenKing-macOS.dmg"
     assert Path(out["path"]).read_bytes() == DMG
     assert seen[-1] == len(DMG)
     if sys.platform != "win32":  # POSIX modes; Windows reports 0o777 for any folder
         assert oct(out_dir.stat().st_mode & 0o777) == "0o700"
     new = set(tmp_path.rglob("*")) - before
     assert all(p == out_dir.parent or out_dir in p.parents or p == out_dir for p in new), new
-    assert sorted(p.name for p in out_dir.iterdir()) == ["Freefall-macOS.dmg"]
+    assert sorted(p.name for p in out_dir.iterdir()) == ["ScreenKing-macOS.dmg"]
 
 
 def test_sha256_mismatch_refused_and_deleted(gh, feed_dir, key, tmp_path):
     priv, keys = key
     d = release(feed_dir, "0.3.0", priv)
-    (d / "Freefall-macOS.dmg").write_bytes(b"X" * len(DMG))  # same size, other bytes
+    (d / "ScreenKing-macOS.dmg").write_bytes(b"X" * len(DMG))  # same size, other bytes
     out_dir = tmp_path / "dl"
     with pytest.raises(UpdateError, match="SHA-256"):
         update.download("0.2.0", out_dir, "macos-arm64", feed(gh, keys))
@@ -241,7 +241,7 @@ def test_sha256_mismatch_refused_and_deleted(gh, feed_dir, key, tmp_path):
 def test_size_over_cap_refused_and_deleted(gh, feed_dir, key, tmp_path):
     priv, keys = key
     d = release(feed_dir, "0.3.0", priv)
-    (d / "Freefall-macOS.dmg").write_bytes(DMG + b"more")
+    (d / "ScreenKing-macOS.dmg").write_bytes(DMG + b"more")
     out_dir = tmp_path / "dl"
     with pytest.raises(UpdateError, match="larger than the signed manifest"):
         update.download("0.2.0", out_dir, "macos-arm64", feed(gh, keys))
@@ -251,7 +251,7 @@ def test_size_over_cap_refused_and_deleted(gh, feed_dir, key, tmp_path):
 def test_short_download_refused(gh, feed_dir, key, tmp_path):
     priv, keys = key
     d = release(feed_dir, "0.3.0", priv)
-    (d / "Freefall-macOS.dmg").write_bytes(DMG[:-10])
+    (d / "ScreenKing-macOS.dmg").write_bytes(DMG[:-10])
     with pytest.raises(UpdateError, match="stopped early"):
         update.download("0.2.0", tmp_path / "dl", "macos-arm64", feed(gh, keys))
 
@@ -259,10 +259,10 @@ def test_short_download_refused(gh, feed_dir, key, tmp_path):
 def test_redirect_to_foreign_host_refused(gh, feed_dir, key, tmp_path):
     priv, keys = key
     release(feed_dir, "0.3.0", priv)
-    gh.redirects["Freefall-macOS.dmg"] = "http://127.0.0.2:9/evil.dmg"
+    gh.redirects["ScreenKing-macOS.dmg"] = "http://127.0.0.2:9/evil.dmg"
     with pytest.raises(UpdateError, match="Refused a download from http://127.0.0.2:9"):
         update.download("0.2.0", tmp_path / "dl", "macos-arm64", feed(gh, keys))
-    gh.redirects["Freefall-macOS.dmg"] = "https://evil.example.com/x.dmg"
+    gh.redirects["ScreenKing-macOS.dmg"] = "https://evil.example.com/x.dmg"
     with pytest.raises(UpdateError, match="evil.example.com"):
         update.download("0.2.0", tmp_path / "dl", "macos-arm64", feed(gh, keys))
     assert list((tmp_path / "dl").iterdir()) == []
@@ -272,7 +272,7 @@ def test_redirect_within_allowed_host_followed(gh, feed_dir, key, tmp_path):
     priv, keys = key
     d = release(feed_dir, "0.3.0", priv)
     (d / "moved.dmg").write_bytes(DMG)
-    gh.redirects["Freefall-macOS.dmg"] = f"{gh.base}/{update.FEED_REPO}/releases/download/v0.3.0/moved.dmg"
+    gh.redirects["ScreenKing-macOS.dmg"] = f"{gh.base}/{update.FEED_REPO}/releases/download/v0.3.0/moved.dmg"
     assert update.download("0.2.0", tmp_path / "dl", "macos-arm64", feed(gh, keys))["status"] == "downloaded"
 
 
@@ -294,7 +294,7 @@ def test_requests_carry_no_cookies_auth_or_body(gh, feed_dir, key, tmp_path, mon
     for method, _path, headers, body in gh.requests:
         assert method == "GET" and body == 0
         assert {h.lower() for h in headers} == {"host", "accept", "user-agent"}, headers
-        assert headers["User-Agent"] == "Freefall-update-check"
+        assert headers["User-Agent"] == "ScreenKing-update-check"
     assert gh.requests[0][1] == f"/api/repos/{update.FEED_REPO}/releases?per_page=20"
 
 
@@ -336,8 +336,8 @@ def test_test_feed_only_on_loopback(base):
         Feed.loopback(base)
 
 
-def test_default_feed_is_github_and_test_env_needs_loopback():
-    assert update.default_feed({}) == Feed()
+def test_default_feed_is_screenking_and_test_env_needs_loopback():
+    assert update.default_feed({}) == Feed(repo="Cc-kris/screenking")
     with pytest.raises(UpdateError):
         update.default_feed({update.TEST_FEED_ENV: "http://example.com:80"})
     f = update.default_feed({update.TEST_FEED_ENV: "http://127.0.0.1:4000"})

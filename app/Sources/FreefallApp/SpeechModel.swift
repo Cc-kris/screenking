@@ -117,65 +117,105 @@ final class SpeechModels: ObservableObject {
 struct SpeechRecognitionSection: View {
     @ObservedObject var state: AppState
     @StateObject private var models = SpeechModels()
+    @ViewState private var cloudKeyDraft = ""
 
     var body: some View {
         Section(header: FormHeader("Speech recognition")) {
-            Picker("Understand speech with", selection: $state.speechModel) {
-                Text("Cloud").tag("")
+            Picker("识别方式", selection: Binding(get: { state.speechModel.isEmpty ? "cloud" : state.speechModel }, set: { value in
+                state.speechModel = value == "cloud" ? "" : value
+            })) {
+                Text("云端识别").tag("cloud")
                 ForEach(LocalSpeechModel.all.filter { models.state($0.id) == .ready || $0.id == state.speechModel }) {
-                    Text($0.name + "（本机）").tag($0.id)
+                    Text("\($0.name)（本机）").tag($0.id)
+                }
+            }.pickerStyle(.menu)
+            if state.speechModel.isEmpty {
+                Picker("云端服务商", selection: $state.speechCloudProvider) {
+                    Text("OpenAI").tag("openai")
+                    Text("Google Gemini").tag("gemini")
+                }
+                TextField("语音模型", text: $state.speechCloudModel)
+                    .textFieldStyle(.roundedBorder).onSubmit { state.brainSettingsChanged() }
+                Text("云端语音模型单独使用对应的密钥，录音会直接发送给所选服务商。自定义模型地址暂未接入语音识别。")
+                    .font(T.callout).foregroundStyle(P.ink2)
+                let account = state.speechCloudProvider == "gemini" ? "GEMINI_API_KEY" : "OPENAI_API_KEY"
+                LabeledContent("语音服务密钥") {
+                    Label(KeychainStore.has(account: account) ? "已存入钥匙串" : "尚未设置", systemImage: KeychainStore.has(account: account) ? "checkmark.circle.fill" : "exclamationmark.circle")
+                        .foregroundStyle(KeychainStore.has(account: account) ? P.landed : P.cutaway)
+                }
+                if KeychainStore.has(account: account) && cloudKeyDraft.isEmpty {
+                    HStack {
+                        Label("语音密钥已存入钥匙串", systemImage: "checkmark.circle.fill").foregroundStyle(P.landed)
+                        Button("更换") { cloudKeyDraft = " " }
+                    }
+                } else {
+                    HStack {
+                        SecureField("输入 \(account)", text: $cloudKeyDraft)
+                            .textFieldStyle(.roundedBorder)
+                        Button("保存密钥") {
+                            let key = cloudKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !key.isEmpty && KeychainStore.save(key, account: account) {
+                                cloudKeyDraft = ""
+                                state.keySaved(account: account)
+                            }
+                        }.disabled(cloudKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
                 }
             }
             Text(zh(note)).font(T.callout).foregroundStyle(P.ink2)
         }
         .onAppear { models.refresh() }
-        Section(header: FormHeader("Models on this Mac")) {
+        Section(header: FormHeader("本机语音模型")) {
             if models.available {
                 if models.needsRuntime {
-                    Text("On-device speech is not part of this brain. Freefall.dmg includes it; for a source install with Python 3.12 or 3.13, run in the Freefall folder: make app")
+                    Text("当前本机服务未包含语音识别运行库。请安装 Python 3.12 或 3.13 后重新构建应用。")
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
-                ForEach(LocalSpeechModel.all) { row($0) }
+                ForEach(LocalSpeechModel.all) { model in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(model.name)
+                            Text(model.size).font(T.caption).foregroundStyle(P.ink3)
+                            Spacer()
+                            if state.speechModel == model.id {
+                                Text("正在使用").font(T.caption).foregroundStyle(P.landed)
+                            } else if models.state(model.id) == .ready {
+                                Button("选择") { state.speechModel = model.id }
+                            }
+                            rowAction(model)
+                        }
+                        Text(zh(model.note)).font(T.callout).foregroundStyle(P.ink2)
+                        if case .failed(let why) = models.state(model.id) { Text(why).font(T.callout).foregroundStyle(.red) }
+                    }
+                }
             } else {
-                Text("On-device speech needs Python 3.12 or 3.13. Install Python 3.13, delete the .venv folder in the Freefall folder, then run: make app")
+                Text("本机语音识别需要 Python 3.12 或 3.13。安装 Python 后重新构建应用。")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
         }
     }
 
-    func row(_ m: LocalSpeechModel) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                Text(m.name)
-                Text(m.size).font(T.caption).foregroundStyle(P.ink3)
-                Spacer()
-                switch models.state(m.id) {
-                case .checking, .unavailable: ProgressView().controlSize(.small)
-                case .missing, .failed:
-                    Button("Download") { models.install(m.id) { state.speechModel = m.id } }
-                        .disabled(models.working != nil || models.needsRuntime)
-                case .downloading(let p):
-                    ProgressView(value: p).frame(width: 110)
-                    Text("\(Int(p * 100)) %").font(T.mono.monospacedDigit()).foregroundStyle(P.ink2)
-                    Button("Cancel") { models.cancel() }
-                case .ready:
-                    if state.speechModel == m.id { Text("In use").font(T.caption).foregroundStyle(P.landed) }
-                    Button("Remove") {
-                        if state.speechModel == m.id { state.speechModel = "" }
-                        models.remove(m.id)
-                    }
-                    .disabled(models.working != nil)
-                }
-            }
-            Text(zh(m.note)).font(T.callout).foregroundStyle(P.ink2)
-            if case .failed(let why) = models.state(m.id) { Text(why).font(T.callout).foregroundStyle(.red) }
-            if let why = models.removalErrors[m.id] { Text(why).font(T.callout).foregroundStyle(.red) }
+    @ViewBuilder func rowAction(_ m: LocalSpeechModel) -> some View {
+        switch models.state(m.id) {
+        case .checking, .unavailable:
+            ProgressView().controlSize(.small)
+        case .missing, .failed:
+            Button("下载") { models.install(m.id) { state.speechModel = m.id } }
+                .disabled(models.working != nil || models.needsRuntime)
+        case .downloading(let p):
+            ProgressView(value: p).frame(width: 90)
+            Button("取消") { models.cancel() }
+        case .ready:
+            Button("移除") {
+                if state.speechModel == m.id { state.speechModel = "" }
+                models.remove(m.id)
+            }.disabled(models.working != nil)
         }
     }
 
     var note: String {
         state.speechModel.isEmpty
-            ? "语音会发送到云服务。也可以下载下方的模型（来自 Hugging Face），在本机进行转录且无需密钥。"
-            : "可按住快捷键说话，也可在菜单栏开启「本地实时模式」。麦克风会持续开启，停顿后自动执行听到的指令。音频留在本机，识别文字和任务所需的屏幕内容会发送给所选模型。云端实时模式已停用。"
+            ? "录音将发送给所选语音服务商。语言设置会用于转录。"
+            : "语音由所选本机模型识别。建议中文使用 Whisper Turbo，模型约 1.1 GB。按住快捷键说话和本机实时模式都会使用此模型。音频留在本机，识别文字和任务所需的屏幕内容会发送给所选任务模型。"
     }
 }

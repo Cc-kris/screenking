@@ -83,12 +83,12 @@ let expectedLabels: [OnboardingStep: [String]] = [
              "\(zh("Share"))：整个屏幕", "\(zh("Share"))：隐私模式：单个应用", "Back", "I understand"],
     .permissions: ["第 2 步，共 3 步，\(zh("Permissions"))", "授予屏幕、麦克风和操作权限", "\(zh("Accessibility"))已授权",
                    "\(zh("Screen Recording"))尚未授权", "\(zh("Microphone"))尚未授权", "Back", "Continue"],
-    .voice: ["第 3 步，共 3 步，\(zh("Voice"))", "用语音发出指令", "在任意应用中按住", "Speech to text", "下载 Parakeet v3",
-             "Cloud speech to text: in use", "同时朗读回复", "播报声音：在这台 Mac 上", "播报声音：OpenAI",
-             "Play a test reply", "Skip", "Continue"],
+    .voice: ["第 3 步，共 3 步，\(zh("Voice"))", "用语音发出指令", "在任意应用中按住", "语音转文字", "下载 Parakeet v3",
+             "正在使用云端语音识别", "同时朗读回复", "播报声音：在这台 Mac 上", "播报声音：OpenAI",
+             "试听回复", "Skip", "Continue"],
     .practice: ["三步设置已完成，可选择练习", "安全试用", "Show me", "练习 · ", "在自己的屏幕上", "模式：后台模式",
-                "模式：引导模式", "连按两次 Esc 即可停止所有操作", "会先询问你", "可在任意应用中打开 Freefall",
-                "登录时打开 Freefall", "记住最近的任务", "Back", "Done"],
+                "模式：引导模式", "连按两次 Esc 即可停止所有操作", "会先询问你", "可在任意应用中打开 ScreenKing",
+                "登录时打开 ScreenKing", "记住最近的任务", "Back", "Done"],
 ]
 
 @MainActor
@@ -129,15 +129,15 @@ let expectedLabels: [OnboardingStep: [String]] = [
 @Test func theAgentPageOffersSignedInAccountsBeforeManualSetup() async {
     let state = onboardingState()
     var labels = await spoken(.agent, state).map(\.label)
-    #expect(labels.contains("Use ChatGPT") && labels.contains("Configure manually"))
+    #expect(labels.contains("Use ChatGPT") && labels.contains("手动配置"))
     // Folded while an account is signed in and no key is saved: no key field yet.
     #expect(!labels.contains("OpenAI API 密钥"))
     // Nothing signed in: the manual setup is open, with the checked key field.
     state.agentAccounts = [.codex: .signedOut, .claude: .missing, .antigravity: .timedOut]
     labels = await spoken(.agent, state).map(\.label)
     #expect(!labels.contains("Use ChatGPT"))
-    #expect(labels.contains("No signed-in agent found on this Mac. Set one up below."))
-    #expect(labels.contains("OpenAI API 密钥") && labels.contains(zh("Check and save key")))
+    #expect(labels.contains("这台 Mac 上没有已登录的智能体。请在下方设置。"))
+    #expect(labels.contains("OpenAI API 密钥") && labels.contains("检查并保存密钥"))
     // A Claude sign-in leads to an Anthropic key, never to the Claude plan.
     state.agentAccounts = [.codex: .missing, .claude: .signedIn, .antigravity: .missing]
     labels = await spoken(.agent, state).map(\.label)

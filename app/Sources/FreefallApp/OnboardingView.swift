@@ -199,7 +199,7 @@ struct OnboardingView: View {
     /// filled; finished ones carry a check (never colour alone).
     var topBar: some View {
         HStack(spacing: 12) {
-            Text("Freefall").font(.system(.title3, weight: .bold)).foregroundStyle(OB.ink)
+            Text("ScreenKing").font(.system(.title3, weight: .bold)).foregroundStyle(OB.ink)
                 .accessibilityHidden(true)
             Spacer()
             HStack(spacing: 2) {
@@ -254,7 +254,7 @@ struct OnboardingView: View {
         HStack(spacing: 14) {
             if flow.canGoBack {
                 Button { move { $0.back() } } label: {
-                    Label("Back", systemImage: "chevron.left").labelStyle(.titleAndIcon)
+                    Label("上一步", systemImage: "chevron.left").labelStyle(.titleAndIcon)
                 }
                 .buttonStyle(OBTextButton())
                 .keyboardShortcut(.cancelAction)
@@ -265,7 +265,7 @@ struct OnboardingView: View {
                 Text(zh(note)).font(.system(.callout, weight: .medium)).foregroundStyle(OB.ink2)
             }
             if flow.canSkip {
-                Button("Skip") { move { $0.skip(facts) } }
+                Button("跳过") { move { $0.skip(facts) } }
                     .buttonStyle(OBTextButton())
                     .obControl("Skip", hint: skipHint)
             }
@@ -300,7 +300,7 @@ struct OnboardingView: View {
         case .share: return Copy(title: "发送哪些内容，以及发送给谁", subtitle: "在你同意之前，任何内容都不会离开这台 Mac。")
         case .permissions:
             return grantedCount == 3
-                ? Copy(title: "已全部授权", subtitle: "Freefall 已获得屏幕、麦克风和操作权限。")
+                ? Copy(title: "已全部授权", subtitle: "ScreenKing 已获得屏幕、麦克风和操作权限。")
                 : Copy(title: "授予屏幕、麦克风和操作权限", subtitle: "已授权的项目会自动收起。点击按钮即可前往对应的系统设置页面。")
         case .voice: return Copy(title: "用语音发出指令", subtitle: "选择本机语音识别模型，让音频留在 Mac 上。回答会以文字显示在屏幕上。")
         case .practice: return Copy(title: "安全试用", subtitle: "可选练习。仅使用下方的模拟应用，不会操作你的 Mac。")
@@ -342,7 +342,7 @@ struct OnboardingView: View {
                     .font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
             }
             HStack(spacing: 12) {
-                Text("Share").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+                Text("共享").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
                 OBSegments(label: "Share", options: [(CaptureMode.screen, "整个屏幕"), (CaptureMode.app, "隐私模式：单个应用")],
                            selection: $state.captureMode)
             }
@@ -358,14 +358,14 @@ struct OnboardingView: View {
 
     var privateAppRow: some View {
         HStack(spacing: 10) {
-            Text("App to share").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+            Text("要共享的应用").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
             Group {
                 if isStatic {
                     OBFieldLook(text: state.privateApp.isEmpty ? "选择应用" : state.privateApp, placeholder: state.privateApp.isEmpty,
                                 menu: true).frame(width: 220)
                 } else {
                     Picker("App to share", selection: $state.privateApp) {
-                        Text("Pick an app").tag("")
+                        Text("选择应用").tag("")
                         ForEach(apps, id: \.self) { Text($0).tag($0) }
                     }
                     .labelsHidden().frame(width: 220)
@@ -408,7 +408,7 @@ struct OnboardingView: View {
             }
         }
         if grantedCount < 3 {
-            Text("Not now? Continue, and turn them on later in Settings > Privacy. If macOS asks to quit and reopen, setup comes back here.")
+            Text("现在不方便？可以继续，之后在“设置 > 隐私”中开启。如果 macOS 要求退出并重新打开，设置流程会回到这里。")
                 .font(.callout).foregroundStyle(OB.ink2).padding(.top, 12).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -461,7 +461,7 @@ struct OnboardingView: View {
             .buttonStyle(current ? AnyButtonStyle(OBPrimaryButton()) : AnyButtonStyle(OBSecondaryButton()))
             .disabled(isMic && mic.requesting)
             .obControl(button == "Allow" ? "允许\(zh(p.name))" : "打开系统设置中的\(zh(p.name))",
-                       hint: button == "Allow" ? "macOS 会发起一次授权请求" : "打开「隐私与安全性」的「\(zh(p.name))」，为 Freefall 开启权限。")
+                       hint: button == "Allow" ? "macOS 会发起一次授权请求" : "打开「隐私与安全性」的「\(zh(p.name))」，为 ScreenKing 开启权限。")
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(current ? OB.cardOn : OB.card))
@@ -470,7 +470,7 @@ struct OnboardingView: View {
 
     var micNote: String? {
         switch mic.status {
-        case .denied: return "请在“隐私与安全性 > 麦克风”中允许 Freefall 访问。"
+        case .denied: return "请在“隐私与安全性 > 麦克风”中允许 ScreenKing 访问。"
         case .restricted: return "这台 Mac 限制了麦克风访问权限。"
         default: return nil
         }
@@ -487,7 +487,7 @@ struct OnboardingView: View {
                 .buttonStyle(OBSecondaryButton())
                 .disabled(guide.running)
                 .obControl(guide == .idle ? "Show me" : "Run again",
-                           hint: "Freefall 会在上方的练习通讯录中搜索，不会操作 Mac 上的任何内容。")
+                           hint: "ScreenKing 会在上方的练习通讯录中搜索，不会操作 Mac 上的任何内容。")
                 Text(guide.caption).font(.system(.body, weight: .medium)).foregroundStyle(OB.ink2)
                     .obLabel("练习 · \(guide.caption)")
             }
@@ -498,11 +498,11 @@ struct OnboardingView: View {
                 .buttonStyle(OBTextButton(accent: true))
                 .disabled(!flow.maySend(facts) || state.demo == .running)
                 .obControl(hasKey ? "Try a dry run on your own screen" : "在自己的屏幕上试试\(AppState.instantDemoText)",
-                           hint: "试运行：Freefall 会查看真实屏幕并制定计划，但不会点击。使用你选择的模型。")
+                           hint: "试运行：ScreenKing 会查看真实屏幕并制定计划，但不会点击。使用你选择的模型。")
                 if let line = demoLine { Text(line).font(.callout).foregroundStyle(OB.ink2).lineLimit(2) }
             }
             HStack(spacing: 12) {
-                Text("Mode").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
+                Text("执行模式").font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink2)
                 OBSegments(label: "模式", options: [(InputMode.background, "后台模式，自动执行"),
                                                     (.guide, "引导模式，自己点击")],
                            selection: $state.mode)
@@ -517,12 +517,12 @@ struct OnboardingView: View {
                             : "确认功能已关闭，可在「设置」的「安全」中开启。")
             }
             VStack(spacing: 10) {
-                OBSwitch(title: "登录时打开 Freefall", detail: launchNote,
+                OBSwitch(title: "登录时打开 ScreenKing", detail: launchNote,
                          isOn: Binding(get: { launchAtLogin }, set: { on in
                              state.loginItem.set(on)
                              launchAtLogin = state.loginItem.isOn
                              launchNote = state.loginItem.note
-                         }), hint: "登录时启动 Freefall")
+                         }), hint: "登录时启动 ScreenKing")
                 OBSwitch(title: "记住最近的任务", detail: "数据保存在本机，每次请求会附带简短摘要。",
                          isOn: $state.companion.memoryEnabled, hint: "记住最近的任务和你说明的偏好")
             }
@@ -547,11 +547,11 @@ struct OnboardingView: View {
     /// Only a shortcut that works on this Mac is offered; a clash is said plainly.
     var openLine: some View {
         let open = state.workingOpenShortcut
-        let fallback = "随时点击菜单栏图标，或在 Finder 中重新打开 Freefall。"
+        let fallback = "随时点击菜单栏图标，或在 Finder 中重新打开 ScreenKing。"
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 if let open { OBKeycap(text: open.display) }
-                Text(open == nil ? fallback : "可在任意应用中打开 Freefall，即使菜单栏图标已隐藏。")
+                Text(open == nil ? fallback : "可在任意应用中打开 ScreenKing，即使菜单栏图标已隐藏。")
                     .font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -562,7 +562,7 @@ struct OnboardingView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .obLabel((open.map { "按 \($0.words) 可在任意应用中打开 Freefall，即使菜单栏图标已隐藏。" }
+        .obLabel((open.map { "按 \($0.words) 可在任意应用中打开 ScreenKing，即使菜单栏图标已隐藏。" }
                   ?? fallback) + (state.openShortcutNote.map { " " + $0 } ?? ""))
     }
 

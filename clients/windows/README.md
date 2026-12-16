@@ -1,4 +1,4 @@
-# Freefall for Windows
+# ScreenKing for Windows
 
 The Windows client: the shared Rust core (`../core`) plus real Windows
 backends. One binary, `freefall-windows`, talks to the brain over the loopback
@@ -11,7 +11,7 @@ freefall-windows --fake ...      # fake backends, any OS: nothing captured or to
 ```
 
 The MSI also installs a Chinese Windows desktop settings window named
-**Freefall** in the Start menu. It manages a custom model endpoint, encrypted
+**ScreenKing** in the Start menu. It manages a custom model endpoint, encrypted
 per-user credentials, model discovery and connection tests, task privacy and
 execution settings, local speech input, and one-shot tasks. The endpoint is
 restricted to HTTPS, with HTTP allowed for loopback addresses. API keys are
@@ -71,7 +71,7 @@ the agent) applies while commands run or the agent holds a key or button,
 and not in background or guide mode, as in the macOS app: the rest of the
 batch never runs and held keys are let go.
 
-Esc twice may not reach Freefall while a window running as administrator
+Esc twice may not reach ScreenKing while a window running as administrator
 has focus: Windows does not pass input meant for an elevated window to a
 non-elevated process's hooks. Click a normal window first, or close the
 terminal running `freefall-windows`. The client says so before the first frame.
@@ -124,7 +124,7 @@ particular apps, Windows versions and display configurations.
 
 ## Packaging
 
-`packaging/build-msi.ps1` builds `Freefall-<version>-x64.msi` (WiX 5, pinned):
+`packaging/build-msi.ps1` builds `ScreenKing-<version>-x64.msi` (WiX 5, pinned):
 the release client in `bin\` (added to PATH), the python.org Windows
 embeddable Python in `brain\python\` (version and SHA-256 pinned in the
 script), the brain and its dependencies next to it, `freefall-brain.cmd`
