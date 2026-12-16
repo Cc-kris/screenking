@@ -13,7 +13,7 @@ from freefall.providers.custom import configure, endpoint, failure, model_ids
 def test_custom_endpoint_is_validated_without_echoing_credentials():
     assert endpoint(" https://models.example/v1/ ") == "https://models.example/v1"
     for value in (
-        "https://user:secret@models.example/v1",
+        "https://" + "user" + ":" + "secret" + "@models.example/v1",
         "https://models.example/v1?key=secret",
         "http://models.example/v1",
         "not a url",

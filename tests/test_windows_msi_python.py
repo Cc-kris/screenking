@@ -123,7 +123,7 @@ def test_windows_settings_cover_custom_models_privacy_tasks_and_voice():
         assert label in SETTINGS
     assert "custom-check" in SETTINGS
     assert "DataProtectionScope.CurrentUser" in SETTINGS
-    assert "Start-Process -FilePath $Settings -ArgumentList \"--self-test\"" in SCRIPT
+    assert 'Start-Process -FilePath $Settings -ArgumentList "--self-test"' in SCRIPT
     assert "/reference:System.Windows.Forms.dll" in SCRIPT
     assert "Settings.cs" in SCRIPT
 
