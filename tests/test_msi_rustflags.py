@@ -11,7 +11,7 @@ import pytest
 SCRIPT = Path("clients/windows/packaging/build-msi.ps1")
 
 
-@pytest.mark.skipif(sys.platform != "win32" and not shutil.which("pwsh"), reason="needs PowerShell")
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows PowerShell and .NET")
 @pytest.mark.parametrize("original", [None, "-C debuginfo=2"])
 @pytest.mark.parametrize("outcome", ["success", "failure", "throw"])
 def test_msi_restores_rustflags(tmp_path, original, outcome):
