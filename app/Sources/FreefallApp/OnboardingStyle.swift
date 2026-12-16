@@ -186,7 +186,7 @@ struct OBChoiceCard: View {
                     Text(zh(title)).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
                     Spacer(minLength: 4)
                     if selected {
-                        Label("Selected", systemImage: "checkmark.circle.fill")
+                        Label("已选择", systemImage: "checkmark.circle.fill")
                             .font(.system(.callout, weight: .semibold)).foregroundStyle(OB.accentText)
                             .labelStyle(.titleAndIcon)
                     }

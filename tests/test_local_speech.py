@@ -208,3 +208,24 @@ def test_the_catalog_is_pinned_and_each_spec_makes_a_recognizer():
 def test_language_follows_the_user(monkeypatch):
     monkeypatch.setenv("FREEFALL_SPEECH_LANGUAGE", "fr-FR")
     assert local_speech.language(("en", "de", "es", "fr")) == "fr"
+
+
+def test_whisper_honors_chinese_language_hint(monkeypatch):
+    class Recognizer:
+        def recognize(self, wave, **options):
+            self.options = options
+            return "识别结果"
+
+    model = local_speech.Model.__new__(local_speech.Model)
+    model.np = __import__("numpy")
+    model.spec = "whisper:turbo"
+    model.options = {}
+    model.asr = Recognizer()
+    pcm = (b"\x01\x00") * (local_speech.RATE // 5)
+
+    assert model.transcribe(pcm, local_speech.RATE, "zh") == "识别结果"
+    assert model.asr.options == {"sample_rate": local_speech.RATE, "language": "zh"}
+
+
+def test_default_local_speech_model_is_multilingual_whisper():
+    assert local_speech.DEFAULT == "whisper:turbo"

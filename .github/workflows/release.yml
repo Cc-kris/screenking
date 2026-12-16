@@ -1,9 +1,9 @@
 # On a version tag: build the downloads whose build scripts are in the tree, then
 # a DRAFT release with them, SHA256SUMS, an SBOM and build provenance
 # attestations. Never publishes: a maintainer reads the draft and publishes it.
-#   Freefall-macOS.dmg              scripts/build_dmg.sh, checked by scripts/check_dmg.sh
-#   Freefall-linux-x86_64.AppImage  clients/linux/packaging/build-appimage.sh
-#   Freefall-windows-x64.msi        clients/windows/packaging/build-msi.ps1 (bundles the
+#   ScreenKing-macOS.dmg              scripts/build_dmg.sh, checked by scripts/check_dmg.sh
+#   ScreenKing-linux-x86_64.AppImage  clients/linux/packaging/build-appimage.sh
+#   ScreenKing-windows-x64.msi        clients/windows/packaging/build-msi.ps1 (bundles the
 #                                   pinned python.org embeddable Python, signed by the PSF)
 # The DMG is ad-hoc signed until the signing secrets exist in the `release`
 # environment (MACOS_CERT_P12 as base64, MACOS_CERT_PASSWORD, MACOS_SIGN_ID);
@@ -80,7 +80,7 @@ jobs:
           umask 077
           printf '%s\n' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
           echo "FREEFALL_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
-      - name: Build Freefall.dmg (ad-hoc unless signing secrets exist)
+      - name: Build ScreenKing.dmg (ad-hoc unless signing secrets exist)
         if: steps.has.outputs.dmg == 'true'
         env:
           FREEFALL_SIGN_ID: ${{ env.HAS_SIGNING == 'true' && secrets.MACOS_SIGN_ID || '' }}
@@ -94,12 +94,12 @@ jobs:
         if: steps.has.outputs.dmg == 'true'
         run: |
           mkdir -p out
-          cp dist/Freefall.dmg out/Freefall-macOS.dmg
+          cp dist/ScreenKing.dmg out/ScreenKing-macOS.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.has.outputs.dmg == 'true'
         with:
           name: release-dmg
-          path: out/Freefall-macOS.dmg
+          path: out/ScreenKing-macOS.dmg
           if-no-files-found: error
           retention-days: 7
       - name: Remove the keychain and key
@@ -140,12 +140,12 @@ jobs:
         run: |
           clients/linux/packaging/build-appimage.sh
           mkdir -p out
-          cp .scratch/appimage/Freefall-x86_64.AppImage out/Freefall-linux-x86_64.AppImage
+          cp .scratch/appimage/ScreenKing-x86_64.AppImage out/ScreenKing-linux-x86_64.AppImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.has.outputs.appimage == 'true'
         with:
           name: release-appimage
-          path: out/Freefall-linux-x86_64.AppImage
+          path: out/ScreenKing-linux-x86_64.AppImage
           if-no-files-found: error
           retention-days: 7
 
@@ -175,11 +175,11 @@ jobs:
           $version = $Matches[1]
           clients/windows/packaging/build-msi.ps1 -HostPython python -Version $version
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          Copy-Item "clients/windows/packaging/out/Freefall-$version-x64.msi" out/Freefall-windows-x64.msi
+          Copy-Item "clients/windows/packaging/out/ScreenKing-$version-x64.msi" out/ScreenKing-windows-x64.msi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: release-msi
-          path: out/Freefall-windows-x64.msi
+          path: out/ScreenKing-windows-x64.msi
           if-no-files-found: error
           retention-days: 7
 
@@ -210,8 +210,8 @@ jobs:
           TAG: ${{ env.RELEASE_TAG }}
         run: |
           mkdir -p dist
-          if [ -f packaging/homebrew/freefall.rb ] && [ -f dist/Freefall-macOS.dmg ]; then
-            sum="$(sha256sum dist/Freefall-macOS.dmg | cut -d' ' -f1)"
+          if [ -f packaging/homebrew/freefall.rb ] && [ -f dist/ScreenKing-macOS.dmg ]; then
+            sum="$(sha256sum dist/ScreenKing-macOS.dmg | cut -d' ' -f1)"
             python3 scripts/ci/fill_cask.py packaging/homebrew/freefall.rb "${TAG#v}" "$sum" dist/freefall.rb
             echo "Homebrew cask: freefall.rb, version ${TAG#v}, sha256 $sum (copy it to the tap)" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -250,6 +250,6 @@ jobs:
               gh release upload "$TAG" dist/* --clobber
               if [ -f "$notes" ]; then gh release edit "$TAG" --notes-file "$notes"; fi
               ;;
-            none) gh release create "$TAG" dist/* --draft --verify-tag "${how[@]}" --title "Freefall $TAG" ;;
+            none) gh release create "$TAG" dist/* --draft --verify-tag "${how[@]}" --title "ScreenKing $TAG" ;;
             *) echo "::error::$TAG is already published; not uploading"; exit 1 ;;
           esac

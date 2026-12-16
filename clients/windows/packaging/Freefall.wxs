@@ -1,5 +1,5 @@
 <!--
-  Freefall for Windows: the client binary and the bundled brain (a standalone
+  ScreenKing for Windows: the client binary and the bundled brain (a standalone
   CPython with the brain and its pinned dependencies). WiX Toolset 5, built by
   build-msi.ps1, which stages the files and passes the two variables below.
   Per-machine install into Program Files; bin\ goes on PATH.
@@ -8,25 +8,25 @@
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
-      Name="Freefall"
-      Manufacturer="Freefall"
+      Name="ScreenKing"
+      Manufacturer="ScreenKing"
       Version="$(var.Version)"
       UpgradeCode="8CE23E8A-4ACA-422D-93C7-FC73103F1D20"
       Scope="perMachine"
       Language="2052"
       Codepage="936"
       Compressed="yes">
-    <MajorUpgrade DowngradeErrorMessage="已安装更高版本的 Freefall。" />
+    <MajorUpgrade DowngradeErrorMessage="已安装更高版本的 ScreenKing。" />
     <MediaTemplate EmbedCab="yes" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="Freefall" />
+      <Directory Id="INSTALLFOLDER" Name="ScreenKing" />
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder">
       <Component Id="StartMenu" Guid="E5F74A59-59B5-41F9-A5DC-D57D7591532D">
-        <Shortcut Id="SettingsShortcut" Name="Freefall" Target="[INSTALLFOLDER]Freefall.exe" WorkingDirectory="INSTALLFOLDER" />
-        <RegistryValue Root="HKLM" Key="Software\Freefall" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="SettingsShortcut" Name="ScreenKing" Target="[INSTALLFOLDER]ScreenKing.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\ScreenKing" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
 
@@ -36,10 +36,10 @@
     </ComponentGroup>
 
     <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="5B0D6E43-2C55-4B7A-9E0E-4C1E8F0B9A21">
-      <Environment Id="FreefallPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
+      <Environment Id="ScreenKingPath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
     </Component>
 
-    <Feature Id="Main" Title="Freefall" Level="1">
+    <Feature Id="Main" Title="ScreenKing" Level="1">
       <ComponentGroupRef Id="Staged" />
       <ComponentRef Id="PathEntry" />
       <ComponentRef Id="StartMenu" />

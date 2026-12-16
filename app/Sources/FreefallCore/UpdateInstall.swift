@@ -197,10 +197,10 @@ public final class UpdateInstaller {
     }
 
     public var updatesDir: URL { profile.appendingPathComponent("Updates") }
-    public var previousApp: URL { profile.appendingPathComponent("Freefall-previous.app") }
+    public var previousApp: URL { profile.appendingPathComponent("ScreenKing-previous.app") }
     public var stateURL: URL { profile.appendingPathComponent("update-state.json") }
     public static func stagedApp(next running: URL) -> URL {
-        running.deletingLastPathComponent().appendingPathComponent(".Freefall-update.app")
+        running.deletingLastPathComponent().appendingPathComponent(".ScreenKing-update.app")
     }
 
     public struct Staged: Equatable {
@@ -220,8 +220,8 @@ public final class UpdateInstaller {
         return (d["CFBundleIdentifier"] as? String, d["CFBundleShortVersionString"] as? String)
     }
 
-    /// Mount the DMG read-only, copy its Freefall.app next to the running
-    /// app as .Freefall-update.app, detach, then check the copy: same bundle
+    /// Mount the DMG read-only, copy its ScreenKing.app next to the running
+    /// app as .ScreenKing-update.app, detach, then check the copy: same bundle
     /// id, the version the manifest promised, a signature we trust.
     public func stage(dmg: URL, runningApp: URL, expectedVersion: String, manifestTeamID: String?) throws -> Staged {
         try prepareProfile()
@@ -235,14 +235,14 @@ public final class UpdateInstaller {
                 mounter.detach(mount, device: device)
                 try? fm.removeItem(at: mount)
             }
-            let source = mount.appendingPathComponent("Freefall.app")
+            let source = mount.appendingPathComponent("ScreenKing.app")
             // attributesOfItem does not follow a final symlink (lstat): a link
-            // named Freefall.app pointing anywhere else is refused, not copied.
+            // named ScreenKing.app pointing anywhere else is refused, not copied.
             guard let type = (try? fm.attributesOfItem(atPath: source.path))?[.type] as? FileAttributeType else {
-                throw UpdateInstall.Failure("The disk image has no Freefall.app, so nothing was installed.")
+                throw UpdateInstall.Failure("磁盘映像中没有 ScreenKing.app，未安装任何内容。")
             }
             guard type == .typeDirectory else {
-                throw UpdateInstall.Failure("The disk image's Freefall.app is a link or a file, not an app, so nothing was installed.")
+                throw UpdateInstall.Failure("磁盘映像中的 ScreenKing.app 不是有效应用，未安装任何内容。")
             }
             try fm.copyItem(at: source, to: staged)
         } catch let f as UpdateInstall.Failure {
@@ -250,7 +250,7 @@ public final class UpdateInstaller {
             throw f
         } catch {
             try? fm.removeItem(at: staged)
-            throw UpdateInstall.Failure("Could not copy the new version next to Freefall: \(error.localizedDescription)")
+            throw UpdateInstall.Failure("无法复制新版 ScreenKing：\(error.localizedDescription)")
         }
         do {
             try check(staged: staged, runningApp: runningApp, expectedVersion: expectedVersion,
@@ -269,7 +269,7 @@ public final class UpdateInstaller {
     func check(staged: URL, runningApp: URL, expectedVersion: String, manifestTeamID: String?) throws {
         let new = Self.bundleInfo(staged), old = Self.bundleInfo(runningApp)
         guard let id = new.id, id == old.id else {
-            throw UpdateInstall.Failure("The downloaded app is not Freefall (\(new.id ?? "no bundle id")), so it was not installed.")
+            throw UpdateInstall.Failure("下载的应用并非 ScreenKing（\(new.id ?? "缺少应用标识")），未安装。")
         }
         guard new.version == expectedVersion else {
             throw UpdateInstall.Failure("The downloaded app is version \(new.version ?? "?"), not \(expectedVersion), so it was not installed.")
@@ -306,7 +306,7 @@ public final class UpdateInstaller {
     }
 
     /// Swap the bundle in place (FileManager.replaceItemAt, same folder, same
-    /// name), keep the old one as Freefall-previous.app in the profile, and
+    /// name), keep the old one as ScreenKing-previous.app in the profile, and
     /// record the state the new build reads on launch.
     @discardableResult
     public func install(_ staged: Staged, runningApp: URL) throws -> UpdateInstall.State {
@@ -316,14 +316,14 @@ public final class UpdateInstaller {
         try check(staged: staged.app, runningApp: runningApp, expectedVersion: staged.version,
                   manifestTeamID: staged.manifestTeamID)
         if fm.fileExists(atPath: previousApp.path) { try fm.removeItem(at: previousApp) }
-        let backupName = ".Freefall-previous.app"
+        let backupName = ".ScreenKing-previous.app"
         let backup = runningApp.deletingLastPathComponent().appendingPathComponent(backupName)
         if fm.fileExists(atPath: backup.path) { try fm.removeItem(at: backup) }
         do {
             _ = try fm.replaceItemAt(runningApp, withItemAt: staged.app, backupItemName: backupName,
                                      options: [.withoutDeletingBackupItem])
         } catch {
-            throw UpdateInstall.Failure("Could not replace Freefall (\(error.localizedDescription)). Nothing was changed.")
+            throw UpdateInstall.Failure("无法替换 ScreenKing（\(error.localizedDescription)），未更改现有应用。")
         }
         if fm.fileExists(atPath: backup.path) { try fm.moveItem(at: backup, to: previousApp) }
         let state = UpdateInstall.State(fromVersion: fromVersion, toVersion: staged.version, appPath: runningApp.path,
@@ -376,7 +376,7 @@ public final class UpdateInstaller {
         return s.fromVersion
     }
 
-    /// Go back: swap Freefall-previous.app into the app's place. The failed
+    /// Go back: swap ScreenKing-previous.app into the app's place. The failed
     /// build is deleted and the state cleared.
     public func rollback(runningApp: URL) throws {
         guard let s = load(), fm.fileExists(atPath: s.previousPath) else {

@@ -261,7 +261,7 @@ final class AppState: ObservableObject {
     /// "Play a test reply" (onboarding and Settings > Voice): one fixed line in
     /// the picked voice. No microphone, no brain. The cloud voice sends only
     /// this line to OpenAI, and only with its key saved; otherwise it plays on this Mac.
-    static let testReplyText = "你好，我是 Freefall。按住说话快捷键，告诉我你想做什么。"
+    static let testReplyText = "你好，我是 ScreenKing。按住说话快捷键，告诉我你想做什么。"
     var testVoice: SpeechEngine?
 
     func playTestReply(_ text: String = AppState.testReplyText) {
@@ -334,6 +334,12 @@ final class AppState: ObservableObject {
             if !speechModel.isEmpty && live { endLive(notify: true) }
             brainSettingsChanged()
         }
+    }
+    @Published var speechCloudProvider: String {
+        didSet { defaults.set(speechCloudProvider, forKey: "speechCloudProvider"); brainSettingsChanged() }
+    }
+    @Published var speechCloudModel: String {
+        didSet { defaults.set(speechCloudModel, forKey: "speechCloudModel") }
     }
     @Published var liveProvider: String { didSet { defaults.set(liveProvider, forKey: "liveProvider") } }
     /// One line about the brain: who runs it, or what went wrong, in plain words.
@@ -415,11 +421,13 @@ final class AppState: ObservableObject {
         privateApp = d.string(forKey: "privateApp") ?? ""
         consent = Disclosure.Consent()
         speechModel = LocalSpeechModel.named(d.string(forKey: "speechModel"))?.id ?? ""
+        speechCloudProvider = d.string(forKey: "speechCloudProvider") ?? "openai"
+        speechCloudModel = d.string(forKey: "speechCloudModel") ?? "gpt-4o-mini-transcribe"
         liveProvider = LiveProviders.forApp(d.string(forKey: "liveProvider"))
         autoStartBrain = d.object(forKey: "autoStartBrain") as? Bool ?? true
         updateDaily = d.bool(forKey: "updateDailyCheck")  // off unless turned on
         voiceLocal = d.bool(forKey: "voiceLocal")
-        voiceLanguage = d.string(forKey: "voiceLanguage") ?? ""
+        voiceLanguage = d.string(forKey: "voiceLanguage") ?? "zh"
         // Answers are written on screen; speaking them is opt-in (off until turned on).
         voiceOn = d.object(forKey: "voiceOn") as? Bool ?? false
         voiceEngine = SpeechSettings.Engine(rawValue: d.string(forKey: "voiceEngine") ?? "") ?? .system  // cloud is opt-in
@@ -463,9 +471,11 @@ final class AppState: ObservableObject {
     /// Voice flags for the brain we start (a brain someone else runs keeps its own).
     /// The voice is set to stay on this Mac: the Whisper server or a speech
     /// model downloaded in Settings > Voice. Live, which streams the mic, stays off.
-    var voiceKeptLocal: Bool { voiceLocal || !speechModel.isEmpty }
+    var voiceKeptLocal: Bool { !speechModel.isEmpty }
     var brainArguments: [String] {
-        BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments
+        BrainLaunch.Voice(local: false, language: voiceLanguage, model: speechModel,
+                          cloudProvider: speechModel.isEmpty ? speechCloudProvider : "",
+                          cloudModel: speechCloudModel).serveArguments
             + (provider == "Custom" && custom.valid ? custom.arguments : [])
     }
 
@@ -495,7 +505,7 @@ final class AppState: ObservableObject {
     func recipients(includeLive: Bool) -> [String] {
         let names = Disclosure.recipients(provider: provider, model: model, liveProvider: includeLive ? LiveProviders.forApp(liveProvider) : nil,
                               openAIKey: KeychainStore.has(account: "OPENAI_API_KEY"), localBaseURL: localBaseURL,
-                              voiceLocal: voiceStaysLocal)
+                              voiceLocal: voiceStaysLocal, speechProvider: speechModel.isEmpty ? speechCloudProvider : nil)
         guard provider == "Custom", let host = URL(string: custom.url)?.host else { return names }
         return names.map { $0 == "Custom model service" ? host : $0 }
     }
@@ -583,7 +593,8 @@ final class AppState: ObservableObject {
     /// of that process only: the selected provider's, the Live model's, and
     /// OpenAI's (speech-to-text, safety checker). Read only for our own brain.
     var keyAccountsForBrain: [String] {
-        BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: LiveProviders.forApp(liveProvider))
+        BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: LiveProviders.forApp(liveProvider),
+                                     speechProvider: speechModel.isEmpty ? speechCloudProvider : "")
     }
 
     /// What to say when the app uses a brain it did not start.
@@ -837,7 +848,7 @@ final class AppState: ObservableObject {
             if n.full != n.short { self?.showProblem(n.full) }
         }
         s.events.clock = { [weak self] c in self?.clock(c) }
-        s.events.log = { NSLog("Freefall: %@", $0) }
+        s.events.log = { NSLog("ScreenKing: %@", $0) }
     }
 
     /// `replay`: History's "Replay in Dry-run". The title may have been written

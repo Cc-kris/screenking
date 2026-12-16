@@ -68,13 +68,14 @@ public enum BrainLaunch {
     /// brain uses for push-to-talk speech-to-text and the safety checker (it
     /// falls back to an offline checker without one). Other saved keys stay
     /// in the Keychain.
-    public static func brainKeyAccounts(provider name: String, liveProvider: String) -> [String] {
+    public static func brainKeyAccounts(provider name: String, liveProvider: String, speechProvider: String = "") -> [String] {
         let liveVendor = liveProvider.split(separator: ":").first.map { $0.lowercased() } ?? ""
         let liveKey = ["gemini-live": "GEMINI_API_KEY", "gemini": "GEMINI_API_KEY",
                        "openai-realtime": "OPENAI_API_KEY", "realtime": "OPENAI_API_KEY",
                        "openai": "OPENAI_API_KEY"][liveVendor]
         var out: [String] = []
-        for a in [provider(named: name).keyAccount, liveKey, "OPENAI_API_KEY"].compactMap({ $0 }) where !out.contains(a) {
+        let speechKey = ["openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"][speechProvider]
+        for a in [provider(named: name).keyAccount, liveKey, speechKey, "OPENAI_API_KEY"].compactMap({ $0 }) where !out.contains(a) {
             out.append(a)
         }
         return out
@@ -209,13 +210,17 @@ public enum BrainLaunch {
     public struct Voice: Equatable, Sendable {
         public var local: Bool
         public var language: String
+        public var cloudProvider: String
+        public var cloudModel: String
         /// A speech model the brain runs on this Mac (LocalSpeechModel id),
         /// "" = none. When set it is the speech-to-text, whatever `local` says.
         public var model: String
-        public init(local: Bool = false, language: String = "", model: String = "") {
+        public init(local: Bool = false, language: String = "", model: String = "", cloudProvider: String = "", cloudModel: String = "gpt-4o-mini-transcribe") {
             self.local = local
             self.language = language
             self.model = model
+            self.cloudProvider = cloudProvider
+            self.cloudModel = cloudModel
         }
 
         public static let localSTT = "whisper-local"
@@ -236,6 +241,8 @@ public enum BrainLaunch {
                 out += ["--stt", m.id]  // a speech model the brain runs itself
             } else if local {
                 out += ["--stt", Self.localSTT]
+            } else if !cloudProvider.isEmpty {
+                out += ["--stt", "\(cloudProvider):\(cloudModel)"]
             }
             if Self.languages.contains(where: { $0.code == language && !$0.code.isEmpty }) {
                 out += ["--stt-language", language]

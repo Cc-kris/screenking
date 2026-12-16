@@ -25,6 +25,8 @@ import Testing
             == ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"])
         #expect(BrainLaunch.brainKeyAccounts(provider: "Demo", liveProvider: "gemini-live:x") == ["GEMINI_API_KEY", "OPENAI_API_KEY"])
         #expect(!BrainLaunch.brainKeyAccounts(provider: "OpenAI", liveProvider: "openai:x").contains("OPENROUTER_API_KEY"))
+        #expect(BrainLaunch.brainKeyAccounts(provider: "OpenRouter", liveProvider: "", speechProvider: "gemini")
+            == ["OPENROUTER_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY"])
     }
 
     @Test func childEnvironmentCarriesKeysAndOnlyTheirNames() {
@@ -140,6 +142,10 @@ import Testing
         #expect(BrainLaunch.Voice(local: true, language: "es").serveArguments
             == ["--stt", "whisper-local", "--stt-language", "es"])
         #expect(BrainLaunch.Voice(language: "ja").serveArguments == ["--stt-language", "ja"])
+        #expect(BrainLaunch.Voice(cloudProvider: "openai", cloudModel: "gpt-4o-mini-transcribe").serveArguments
+            == ["--stt", "openai:gpt-4o-mini-transcribe"])
+        #expect(BrainLaunch.Voice(cloudProvider: "gemini", cloudModel: "gemini-2.5-flash").serveArguments
+            == ["--stt", "gemini:gemini-2.5-flash"])
         // A stored value that is not a known code never reaches the command line.
         #expect(BrainLaunch.Voice(language: "--provider").serveArguments == [])
         #expect(BrainLaunch.Voice(language: "xx").serveArguments == [])

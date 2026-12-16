@@ -90,6 +90,13 @@ import Testing
         #expect(Disclosure.list(["A", "B"]) == "A and B")
     }
 
+    @Test func cloudSpeechProviderIsNamedSeparately() {
+        #expect(Disclosure.recipients(provider: "Anthropic", liveProvider: nil, openAIKey: false, speechProvider: "gemini")
+            == ["Anthropic", "Google"])
+        #expect(Disclosure.recipients(provider: "Anthropic", liveProvider: nil, openAIKey: false,
+                                       voiceLocal: true, speechProvider: "gemini") == ["Anthropic"])
+    }
+
     /// The Live model's company is named only while Live is on: the Demo model
     /// with Live off must not say the screen goes to Google.
     @Test func firstRunNamesTheLiveModelOnlyWhileLiveIsOn() {

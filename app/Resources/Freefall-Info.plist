@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hans</string>
 	<key>CFBundleDisplayName</key>
-	<string>Freefall</string>
+	<string>ScreenKing</string>
 	<key>CFBundleExecutable</key>
-	<string>Freefall</string>
+	<string>ScreenKing</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
@@ -15,11 +15,11 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Freefall</string>
+	<string>ScreenKing</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.2.1</string>
+	<string>0.2.2</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSApplicationCategoryType</key>
@@ -33,13 +33,13 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Freefall 需要查看屏幕，以理解你的请求并核对操作结果。</string>
+	<string>ScreenKing 需要查看屏幕，以理解你的请求并核对操作结果。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>按住说话快捷键或开启实时模式时，Freefall 会使用麦克风接收语音指令。</string>
+	<string>按住说话快捷键或开启实时模式时，ScreenKing 会使用麦克风接收语音指令。</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Freefall 使用 Apple 事件，按你的要求操作应用。</string>
+	<string>ScreenKing 使用 Apple 事件，按你的要求操作应用。</string>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>Freefall 通过辅助功能点击按钮、输入文字，并在你接管鼠标或键盘时停止。</string>
+	<string>ScreenKing 通过辅助功能点击按钮、输入文字，并在你接管鼠标或键盘时停止。</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License</string>
 </dict>
