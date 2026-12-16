@@ -215,6 +215,7 @@ def match(
             if link := instant_link(quoted or rest):
                 return Intent("open", text=link)
     s = request.replace("’", "'").rstrip(" .!").strip()
+    s = {"向下滚动": "scroll down", "向上滚动": "scroll up"}.get(s.rstrip("。！"), s)
     if not s:
         return None
     low = s.lower()

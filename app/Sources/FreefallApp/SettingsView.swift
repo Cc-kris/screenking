@@ -33,7 +33,7 @@ struct SettingsView: View {
         NavigationSplitView {
             List(Pane.allCases, selection: $pane) { p in
                 Label {
-                    Text(p.rawValue).font(T.body)
+                    Text(zh(p.rawValue)).font(T.body)
                 } icon: {
                     Image(systemName: p.icon.0).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 20, height: 20)
@@ -57,7 +57,7 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .toggleStyle(CanopySwitch())
             .safeAreaInset(edge: .top, spacing: 0) {
-                Text((pane ?? .general).rawValue).font(T.title).foregroundStyle(P.ink)
+                Text(zh((pane ?? .general).rawValue)).font(T.title).foregroundStyle(P.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20).padding(.top, 14)
             }
@@ -143,10 +143,10 @@ struct SettingsView: View {
             LabeledContent("Stop") { Text("Esc twice, always on").foregroundStyle(P.ink2) }
             VStack(alignment: .leading, spacing: 4) {
                 Picker("Pointer tolerance", selection: $state.pointerTolerance) {
-                    ForEach(PointerTolerance.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(PointerTolerance.allCases, id: \.self) { Text(zh($0.title)).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Text(state.pointerTolerance.note + " Used in Drive and Dry-run.").font(T.callout).foregroundStyle(P.ink2)
+                Text(zh(state.pointerTolerance.note) + "适用于驱动模式和试运行。").font(T.callout).foregroundStyle(P.ink2)
             }
         }
     }
@@ -174,13 +174,18 @@ struct SettingsView: View {
                 HStack {
                     Picker("", selection: Binding(get: { state.provider }, set: { name in
                         state.provider = name
-                        state.model = BrainLaunch.provider(named: name).defaultModel
+                        state.model = name == "Custom" ? state.custom.main : BrainLaunch.provider(named: name).defaultModel
+                        if let account = BrainLaunch.provider(named: name).keyAccount, account != CustomModels.account { keyAccount = account }
                         state.brainSettingsChanged()
                     })) {
-                        ForEach(BrainLaunch.providers, id: \.name) { Text($0.name).tag($0.name) }
+                        ForEach(BrainLaunch.providers, id: \.name) { Text(zh($0.name)).tag($0.name) }
                     }.labelsHidden().frame(width: 110)
-                    TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
-                        .onSubmit { state.brainSettingsChanged() }
+                    if state.provider == "Custom" {
+                        Text(state.custom.main.isEmpty ? "请在模型页配置" : state.custom.main).lineLimit(1).frame(width: 130)
+                    } else {
+                        TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
+                            .onSubmit { state.brainSettingsChanged() }
+                    }
                 }
             }
             ChatGPTPlanRow(state: state)
@@ -198,7 +203,7 @@ struct SettingsView: View {
         }()
         return HStack(spacing: 5) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text(text).font(T.caption).foregroundStyle(P.ink2)
+            Text(zh(text)).font(T.caption).foregroundStyle(P.ink2)
         }
     }
 
@@ -207,10 +212,11 @@ struct SettingsView: View {
 
     var models: some View {
         Form {
+            Section(header: FormHeader("自定义模型")) { CustomModelEditor(state: state) }
             brainSection
             Section(header: FormHeader("API keys")) {
                 Picker("Key", selection: $keyAccount) {
-                    ForEach(BrainLaunch.keyAccounts, id: \.self) { Text($0).font(T.mono) }
+                    ForEach(BrainLaunch.keyAccounts.filter { $0 != CustomModels.account }, id: \.self) { Text($0).font(T.mono) }
                 }
                 .onChange(of: keyAccount) { _, _ in
                     keyDraft = KeychainDraft()
@@ -253,8 +259,8 @@ struct SettingsView: View {
                 }
                 Text(state.sendingText + ".").font(T.callout).foregroundStyle(P.ink2)
                 Text(state.captureMode == .screen
-                     ? "Every window on the display you are using streams to the model while Freefall runs, plus your voice and the text of the app you are using."
-                     : "Only that app's windows are sent; everything else is blacked out, and Freefall reads and acts in that app only.")
+                     ? "模型会收到当前显示器上的窗口和使用中应用的文字。启用本机语音识别时，语音只在本机处理。"
+                     : "仅发送所选应用的窗口，其他区域会遮黑。Freefall 只会读取和操作所选应用。")
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.memoryEnabled {
                     Text(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent)
@@ -299,10 +305,10 @@ struct SettingsView: View {
     }
 
     func permissionRow(_ name: String, _ ok: Bool, button: String = "Open", action: @escaping () -> Void) -> some View {
-        LabeledContent(name) {
+        LabeledContent(zh(name)) {
             HStack {
                 Image(systemName: ok ? "checkmark.circle.fill" : "circle").foregroundStyle(ok ? P.landed : P.ink3)
-                Button(button, action: action)
+                Button(zh(button), action: action)
             }
         }
     }
@@ -355,14 +361,16 @@ struct SettingsView: View {
                     }
                 }
                 LabeledContent("Format") { Text("24 kHz mono, 40 ms chunks").font(T.mono).foregroundStyle(P.ink2) }
-                Text("The microphone opens while you hold the talk keys, and stays open while Live is on. A chosen microphone that is unplugged falls back to the system default.")
+                Text("按住说话快捷键时麦克风会开启，本地实时模式或云端实时模式期间也会保持开启。如果选定的麦克风未连接，将改用系统默认麦克风。")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
             Section(header: FormHeader("Speech to text")) {
                 Toggle(isOn: Binding(get: { state.voiceLocal }, set: { on in state.setVoiceLocal(on) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Voice stays on this Mac")
-                        Text("Your speech is turned into text by a Whisper server on this Mac (\(BrainLaunch.Voice.localURL)), never sent to a cloud service. The text of your request still goes to the model you picked. Live mode stays off while this is on, because it streams your voice to its model. Set up the server once: the README section Voice that stays on your Mac.")
+                        Text(state.speechModel.isEmpty
+                             ? "使用本机 Whisper 服务（\(BrainLaunch.Voice.localURL)）转录。若要本地实时模式，请先下载并选择下方的本机模型。"
+                             : "当前由 \(state.speechModel) 在本机识别，无需另设 Whisper 服务。可在菜单栏开启本地实时模式。识别文字仍会发送给所选模型。")
                             .font(T.callout).foregroundStyle(P.ink2)
                     }
                 }
@@ -370,7 +378,7 @@ struct SettingsView: View {
                     state.voiceLanguage = code
                     state.brainSettingsChanged()
                 })) {
-                    ForEach(BrainLaunch.Voice.languages, id: \.code) { Text($0.name).tag($0.code) }
+                    ForEach(BrainLaunch.Voice.languages, id: \.code) { Text(zh($0.name)).tag($0.code) }
                 }
                 Text("The language you speak. It goes to speech to text and tells the model how to read your request. Applies to the brain Freefall starts.")
                     .font(T.callout).foregroundStyle(P.ink2)
@@ -414,10 +422,10 @@ struct SettingsView: View {
                 }
                 .disabled(!state.voiceOn)
                 Text(state.voiceEngine == .system
-                     ? "Spoken on this Mac: no key, nothing leaves your computer. The talk keys or Esc stop it at once."
+                     ? "在这台 Mac 上朗读，无需密钥，也不会发送数据。按说话快捷键或 Esc 可立即停止。"
                      : (KeychainStore.has(account: "OPENAI_API_KEY")
-                        ? "Each reply's text goes to OpenAI with your OpenAI key and plays as it streams. The talk keys or Esc stop it at once."
-                        : "Needs an OpenAI key (Settings > Models). Until then replies are spoken on this Mac."))
+                        ? "使用你的密钥将回复文字发送到 OpenAI，边接收边播放。按说话快捷键或 Esc 即可停止。"
+                        : "需要在「设置」的「模型」中添加 OpenAI 密钥。添加前会使用本机语音播报。"))
                     .font(T.callout).foregroundStyle(P.ink2)
             }
         }
@@ -517,7 +525,7 @@ struct SettingsView: View {
             if let why = appNotes.error { Text(why).font(T.callout).foregroundStyle(.red) }
         }
         .confirmationDialog(
-            "Remove all notes for \(removeNotesApp ?? "this app")?",
+            "移除 \(removeNotesApp ?? "此应用") 的所有备注？",
             isPresented: Binding(get: { removeNotesApp != nil }, set: { if !$0 { removeNotesApp = nil } }),
             titleVisibility: .visible
         ) {
@@ -542,7 +550,7 @@ struct SettingsView: View {
                     DropMark(size: 36)
                     VStack(alignment: .leading) {
                         Text("Freefall").font(T.title)
-                        Text("Version \(Freefall.version). Open source, model-agnostic.").font(T.callout).foregroundStyle(P.ink2)
+                        Text("版本 \(Freefall.version)。开源，支持多种模型。").font(T.callout).foregroundStyle(P.ink2)
                     }
                 }
             }

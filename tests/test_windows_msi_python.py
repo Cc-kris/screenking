@@ -18,6 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "clients/windows/packaging/build-msi.ps1").read_text(encoding="utf-8")
 LAUNCHER = (ROOT / "clients/windows/packaging/freefall-brain.cmd").read_text(encoding="utf-8")
+SETTINGS = (ROOT / "clients/windows/Settings.cs").read_text(encoding="utf-8")
 WORKFLOWS = {
     name: (ROOT / ".github/workflows" / name).read_text(encoding="utf-8") for name in ("ci.yml", "release.yml")
 }
@@ -105,6 +106,26 @@ def test_site_packages_is_on_the_embeddable_path_and_pip_runs_on_a_matching_host
 
 def test_the_brain_starts_isolated():
     assert '"%~dp0brain\\python\\python.exe" -I -B -m freefall.cli serve %*' in LAUNCHER
+
+
+def test_windows_settings_cover_custom_models_privacy_tasks_and_voice():
+    for label in (
+        "Freefall 设置与任务",
+        "拉取模型",
+        "测试连通性",
+        "主模型",
+        "辅助模型",
+        "本地实时模式",
+        "云端实时模式",
+        "通用与隐私",
+        "清除已保存的配置",
+    ):
+        assert label in SETTINGS
+    assert "custom-check" in SETTINGS
+    assert "DataProtectionScope.CurrentUser" in SETTINGS
+    assert "Start-Process -FilePath $Settings -ArgumentList \"--self-test\"" in SCRIPT
+    assert "/reference:System.Windows.Forms.dll" in SCRIPT
+    assert "Settings.cs" in SCRIPT
 
 
 def test_ci_and_release_build_the_msi_with_a_host_python_of_the_same_minor():

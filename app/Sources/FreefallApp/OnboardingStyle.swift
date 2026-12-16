@@ -1,3 +1,4 @@
+import FreefallCore
 import AppKit
 import FreefallClient
 import SwiftUI
@@ -103,13 +104,15 @@ extension View {
     /// A control: label and hint for VoiceOver (and the onboarding accessibility test).
     @MainActor
     func obControl(_ label: String, hint: String, value: String? = nil) -> some View {
+        let label = zh(label), hint = zh(hint)
         if OBAccessibilityLog.recording { OBAccessibilityLog.entries.append(.init(label: label, hint: hint, control: true)) }
-        return accessibilityLabel(label).accessibilityHint(hint).accessibilityValue(value ?? "")
+        return accessibilityLabel(label).accessibilityHint(hint).accessibilityValue(value.map(zh) ?? "")
     }
 
     /// Something VoiceOver reads that is not a control (a heading, a status).
     @MainActor
     func obLabel(_ label: String) -> some View {
+        let label = zh(label)
         if OBAccessibilityLog.recording { OBAccessibilityLog.entries.append(.init(label: label, hint: nil, control: false)) }
         return accessibilityLabel(label)
     }
@@ -180,7 +183,7 @@ struct OBChoiceCard: View {
                         .frame(width: 30, height: 30)
                         .background(RoundedRectangle(cornerRadius: 8).fill(selected ? OB.action : OB.surface))
                         .accessibilityHidden(true)
-                    Text(title).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
+                    Text(zh(title)).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
                     Spacer(minLength: 4)
                     if selected {
                         Label("Selected", systemImage: "checkmark.circle.fill")
@@ -224,7 +227,7 @@ struct OBSegments<V: Hashable>: View {
                 Button { selection = o.value } label: {
                     HStack(spacing: 5) {
                         if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).accessibilityHidden(true) }
-                        Text(o.title).font(.system(.callout, weight: on ? .semibold : .regular))
+                        Text(zh(o.title)).font(.system(.callout, weight: on ? .semibold : .regular))
                     }
                     .foregroundStyle(on ? OB.actionText : OB.ink)
                     .padding(.horizontal, 12).frame(minHeight: 30)
@@ -233,7 +236,7 @@ struct OBSegments<V: Hashable>: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .obControl("\(label): \(o.title)", hint: "Choose \(o.title) for \(label.lowercased())",
+                .obControl("\(zh(label))：\(zh(o.title))", hint: "将\(zh(label))设为\(zh(o.title))",
                            value: on ? "Selected" : "Not selected")
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
@@ -254,9 +257,9 @@ struct OBSwitch: View {
         Button { isOn.toggle() } label: {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
+                    Text(zh(title)).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
                     if let detail {
-                        Text(detail).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                        Text(zh(detail)).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 8)
@@ -284,7 +287,7 @@ struct OBStatusTag: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 13, weight: .semibold))
-            Text(on ? onText : offText).font(.system(.callout, weight: .semibold))
+            Text(zh(on ? onText : offText)).font(.system(.callout, weight: .semibold))
         }
         .foregroundStyle(on ? OB.ok : OB.ink2)
         .padding(.horizontal, 10).frame(minHeight: 26)
@@ -297,7 +300,7 @@ struct OBKeycap: View {
     let text: String
     var small = false
     var body: some View {
-        Text(text).font(.system(small ? .callout : .title3, design: .rounded, weight: .semibold)).foregroundStyle(OB.ink)
+        Text(zh(text)).font(.system(small ? .callout : .title3, design: .rounded, weight: .semibold)).foregroundStyle(OB.ink)
             .padding(.horizontal, small ? 7 : 12).frame(minWidth: small ? 32 : 44, minHeight: small ? 26 : 40)
             .background(RoundedRectangle(cornerRadius: 9).fill(OB.surface))
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(OB.line, lineWidth: 1))

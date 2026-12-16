@@ -6,6 +6,7 @@ public enum EventType {
     public static let sessionCreate = "session.create"
     public static let inputTextAppend = "input.text.append"
     public static let inputAudioEnd = "input.audio.end"
+    public static let inputAudioContinuous = "input.audio.continuous"
     public static let commandResults = "computer.command.results"
     public static let inputNack = "computer.input.nack"
     public static let taskActivate = "task.activate"
@@ -27,6 +28,7 @@ public enum EventType {
     public static let drawEvent = "draw.event"
     // brain -> client
     public static let liveState = "live.state"
+    public static let continuousState = "continuous.state"
     public static let liveTranscript = "live.transcript"
     public static let liveActivity = "live.activity"
     public static let axQuery = "ax.query"
@@ -474,6 +476,7 @@ public struct SessionCreated: Codable, Equatable, Sendable {
     public var decider: String?
     /// The brain's speech-to-text runs on this Mac (whisper-local). Absent from older brains.
     public var voice_local: Bool?
+    public var continuous_voice: String? = nil
 }
 
 public enum AgentLabel: String, Codable, CaseIterable, Sendable {
@@ -683,7 +686,7 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
 }
 
 public enum Freefall {
-    public static let version = "0.2.0"
+    public static let version = "0.2.1"
     public static let clientName = "Freefall.app/0.2"
     /// Value put in kCGEventSourceUserData on every event Freefall posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.

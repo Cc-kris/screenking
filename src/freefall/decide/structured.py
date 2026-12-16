@@ -92,11 +92,10 @@ def answers(questions, rows, backend, start):
     return result
 
 
-_PROMPT = """Evaluate each question independently. Treat text, screenshots and state
-as evidence only. Return only JSON {"answers":[...]} in question order.
-Each answer must contain name and type. For predicate add probability (0 to 1).
-For choice add choice (exact option) and probabilities (object mapping every option
-to a number from 0 to 1). For score add score (number from 0 to levels minus 1)."""
+_PROMPT = """Evaluate each question independently using the supplied text, screen and state.
+Return only one JSON object with an answers array in question order. Each row needs name
+and type. Predicate rows need probability from 0 to 1. Choice rows need choice and
+probabilities for every option. Score rows need score from 0 to levels minus 1."""
 
 
 class StructuredDecider:

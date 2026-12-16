@@ -53,7 +53,7 @@ struct ModeSegments: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(disabled ? "Turn on Allow Drive mode in Settings first" : m.note)
+                .help(disabled ? "请先在设置中开启「允许驱动模式」" : m.note)
                 .accessibilityLabel(m.title)
                 .accessibilityAddTraits(mode == m ? .isSelected : [])
             }
@@ -67,18 +67,18 @@ struct ModeSegments: View {
 extension InputMode {
     var title: String {
         switch self {
-        case .dryRun: return "Dry-run"
-        case .background: return "Background"
-        case .drive: return "Drive"
-        case .guide: return "Guide"
+        case .dryRun: return "试运行"
+        case .background: return "后台"
+        case .drive: return "驱动"
+        case .guide: return "引导"
         }
     }
     var note: String {
         switch self {
-        case .dryRun: return "Shows what it would do. Nothing is clicked."
-        case .background: return "Acts in your apps while you keep working. Your pointer stays put."
-        case .drive: return "Uses your real mouse and keyboard. Move to take over."
-        case .guide: return "Explains, points and draws. You do the clicking; it never acts."
+        case .dryRun: return "预览操作计划，不会实际点击。"
+        case .background: return "在后台操作应用，你可以继续工作。鼠标指针保持原位。"
+        case .drive: return "使用实际鼠标和键盘操作，移动鼠标即可接管。"
+        case .guide: return "提供说明、指示位置并绘图，由你自己点击。"
         }
     }
 }
@@ -116,7 +116,7 @@ struct SectionHeader: View {
     var trailing: AnyView? = nil
     var body: some View {
         HStack {
-            Text(text).font(T.caption).foregroundStyle(P.ink3)
+            Text(zh(text)).font(T.caption).foregroundStyle(P.ink3)
             Spacer()
             trailing
         }
@@ -182,12 +182,12 @@ struct CanopySwitch: ToggleStyle {
 struct FormHeader: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(T.caption).foregroundStyle(P.ink3) }
+    var body: some View { Text(zh(text)).font(T.caption).foregroundStyle(P.ink3) }
 }
 
 func formatDuration(_ s: Double) -> String {
-    if s < 10 { return String(format: "%.1f s", s) }
-    if s < 60 { return String(format: "%.0f s", s) }
-    if s < 3600 { return String(format: "%.0f min", s / 60) }
-    return String(format: "%.0f h", s / 3600)
+    if s < 10 { return String(format: "%.1f 秒", s) }
+    if s < 60 { return String(format: "%.0f 秒", s) }
+    if s < 3600 { return String(format: "%.0f 分钟", s / 60) }
+    return String(format: "%.0f 小时", s / 3600)
 }

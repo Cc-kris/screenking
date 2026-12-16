@@ -14,6 +14,8 @@ __all__ = ["get_provider", "VENDORS", "Provider", "Message", "Frame", "ToolSpec"
 # vendor alias -> module name inside freefall.providers
 VENDORS: dict[str, str] = {
     "openai": "openai_responses",
+    "custom-responses": "custom",
+    "custom-chat": "custom",
     "openai-responses": "openai_responses",
     "openai-realtime": "openai_realtime",
     "realtime": "openai_realtime",
@@ -66,5 +68,5 @@ def get_provider(spec: str, config: Config | None = None) -> Provider:
         module = importlib.import_module(f"{__name__}.{mod_name}")
     except ModuleNotFoundError as exc:
         raise ValueError(f"provider {vendor!r} is not available in this build ({exc.name})") from exc
-    extra = {"vendor": vendor} if mod_name == "openai_compatible" else {}
+    extra = {"vendor": vendor} if mod_name in ("openai_compatible", "custom") else {}
     return instantiate(module, "Provider", model, config, **extra)

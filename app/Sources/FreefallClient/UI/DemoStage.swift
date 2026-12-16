@@ -53,7 +53,7 @@ public struct DemoStageView: View {
 
 public final class DemoCard: ObservableObject {
     @Published public var query = ""
-    @Published public var result = "No search yet"
+    @Published public var result = "尚未搜索"
     public init() {}
 }
 
@@ -61,13 +61,13 @@ public final class DemoCard: ObservableObject {
 public struct BuddySheetView: View {
     public init() {}
     let states: [(BuddyState, String, String)] = [
-        (.idle, "Idle", "Follows your cursor"),
-        (.listening, "Listening", "Rings follow your voice"),
-        (.thinking, "Thinking", "A light shimmer"),
-        (.working, "Working", "Flies, leaves a trail"),
-        (.paused, "Paused", "Amber and still"),
-        (.error, "Can't find Search", "One shake, plain words"),
-        (.done, "Done", "Landed, verified"),
+        (.idle, "空闲", "跟随鼠标"),
+        (.listening, "Listening", "随语音显示波纹"),
+        (.thinking, "Thinking", "轻微闪烁"),
+        (.working, "Working", "移动并留下轨迹"),
+        (.paused, "Paused", "琥珀色，保持静止"),
+        (.error, "找不到搜索按钮", "轻晃一次并说明原因"),
+        (.done, "Done", "操作完成并已验证"),
     ]
 
     public var body: some View {

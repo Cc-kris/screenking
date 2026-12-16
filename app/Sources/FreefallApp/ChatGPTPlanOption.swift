@@ -42,7 +42,7 @@ extension AppState {
             setUseChatGPTPlan(true)
         } else {
             provider = name
-            model = BrainLaunch.provider(named: name).defaultModel
+            model = name == "Custom" ? custom.main : BrainLaunch.provider(named: name).defaultModel
             brainSettingsChanged()
         }
         if session == nil { connect() }
@@ -136,13 +136,13 @@ struct ChatGPTPlanRow: View {
                 Text("Use my ChatGPT plan")
             }
             .disabled(!state.useChatGPTPlan && !state.chatgptSignIn.usable)
-            .accessibilityHint(ChatGPTPlan.explainer)
-            Text(ChatGPTPlan.explainer).font(T.callout).foregroundStyle(P.ink2)
+            .accessibilityHint(zh(ChatGPTPlan.explainer))
+            Text(zh(ChatGPTPlan.explainer)).font(T.callout).foregroundStyle(P.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Image(systemName: state.chatgptSignIn.usable ? "checkmark.circle.fill" : "info.circle")
                     .foregroundStyle(state.chatgptSignIn.usable ? P.landed : P.ink3).font(.system(size: 11))
-                Text(state.chatgptSignIn.summary).font(T.caption).foregroundStyle(P.ink3)
+                Text(zh(state.chatgptSignIn.summary)).font(T.caption).foregroundStyle(P.ink3)
                 Button("Check again") { state.checkChatGPTPlan() }.buttonStyle(LinkButton())
             }
         }

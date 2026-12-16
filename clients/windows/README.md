@@ -10,6 +10,15 @@ freefall-windows [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
 freefall-windows --fake ...      # fake backends, any OS: nothing captured or touched
 ```
 
+The MSI also installs a Chinese Windows desktop settings window named
+**Freefall** in the Start menu. It manages a custom model endpoint, encrypted
+per-user credentials, model discovery and connection tests, task privacy and
+execution settings, local speech input, and one-shot tasks. The endpoint is
+restricted to HTTPS, with HTTP allowed for loopback addresses. API keys are
+protected with Windows DPAPI for the signed-in user and are passed only to the
+local brain process. Changing the endpoint clears the key field so a key for
+another service cannot be reused by accident.
+
 Dry-run is the default. Full screen is the default capture scope; `--private
 APP` (the executable name, e.g. `notepad`) binds the session to the topmost
 running instance of that app (pid plus process creation time). The client

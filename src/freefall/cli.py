@@ -47,6 +47,10 @@ def _config_from_args(args) -> Config:
         "pointer": getattr(args, "pointer", None),
     }
     cfg = load_config(getattr(args, "config", None), overrides)
+    if getattr(args, "custom_base_url", None):
+        from .providers.custom import configure
+
+        configure(cfg, args.custom_base_url)
     from .audio.stt import normalize_language
 
     try:
@@ -1322,7 +1326,13 @@ def build_parser() -> argparse.ArgumentParser:
     lb.add_argument("--out-dir", help="logs and results.json (default: a temp dir)")
     lb.add_argument("--json", help="also copy results.json here")
     b.set_defaults(func=cmd_bench)
+    from .providers.custom import command as custom_check
+
+    sub.add_parser("custom-check", help="check custom models using a JSON profile on stdin").set_defaults(
+        func=custom_check
+    )
     serve = sub.add_parser("serve", help="listen for v1 app sessions")
+    serve.add_argument("--custom-base-url", help="base URL for custom-responses and custom-chat only")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
     for key in ("provider", "decider", "stt", "config"):

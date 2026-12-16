@@ -38,14 +38,13 @@ pub const CLIENT_NAME: &str = "freefall-windows/0.1";
 /// Shown before the first frame: what is shared, with whom, and how to stop.
 pub fn disclosure(a: &Args) -> String {
     let what = match &a.private {
-        Some(name) => format!("only the windows of {name} (Private mode)"),
-        None => "your full screen (display 1)".into(),
+        Some(name) => format!("仅共享 {name} 的窗口（隐私模式）"),
+        None => "共享整个屏幕（显示器 1）".into(),
     };
     format!(
-        "Freefall is sharing {what} with the brain at {} until this run ends. \
-         Windows draws a yellow border around what is shared. Press Esc twice to stop everything. \
-         Esc twice may not reach Freefall while a window running as administrator has focus; \
-         click another window first, or close this terminal to stop.",
+        "Freefall 将向 {} {what}，直到任务结束。Windows 会用黄色边框标记共享区域。\
+         连按两次 Esc 可停止所有操作。管理员窗口位于前台时，Freefall 可能收不到按键，\
+         请先点击其他窗口，或关闭此终端停止任务。",
         a.brain
     )
 }
@@ -103,14 +102,14 @@ mod tests {
     #[test]
     fn the_disclosure_names_what_is_shared() {
         let full = runner::parse_args(&["--fake".to_string()]).unwrap();
-        assert!(disclosure(&full).contains("full screen"));
-        assert!(disclosure(&full).contains("Esc twice"));
+        assert!(disclosure(&full).contains("整个屏幕"));
+        assert!(disclosure(&full).contains("连按两次 Esc"));
         assert!(
-            disclosure(&full).contains("running as administrator has focus"),
+            disclosure(&full).contains("管理员窗口位于前台"),
             "the hooks' known gap is said"
         );
         let private = runner::parse_args(&["--private".to_string(), "notepad".to_string()]).unwrap();
-        assert!(disclosure(&private).contains("only the windows of notepad"));
+        assert!(disclosure(&private).contains("仅共享 notepad 的窗口"));
     }
 
     #[test]

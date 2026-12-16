@@ -141,18 +141,20 @@ final class AppState: ObservableObject {
         didSet {
             defaults.set(mode.rawValue, forKey: "mode")
             if mode != oldValue, let active = session {
+                if wantsContinuous { endContinuous(reconnecting: true) }
                 active.close()
                 session = nil
                 status = .off
                 // Live sends no request that would reconnect: without a new
                 // session its open mic would stream to nothing.
-                if live { connect() }
+                if live || wantsContinuous { connect() }
             }
         }
     }
     @Published var brainURL: String { didSet { defaults.set(brainURL, forKey: "brainURL") } }
     @Published var provider: String { didSet { defaults.set(provider, forKey: "provider") } }
     @Published var model: String { didSet { defaults.set(model, forKey: "model") } }
+    @Published var custom = CustomModels()
     @Published var driveConsent: Bool { didSet { defaults.set(driveConsent, forKey: "driveConsent"); if !driveConsent && mode == .drive { mode = .background } } }
     /// Ask before sending, deleting, paying or entering credentials (default
     /// on). Off: Freefall never asks. Sent to the brain in session.create.
@@ -259,7 +261,7 @@ final class AppState: ObservableObject {
     /// "Play a test reply" (onboarding and Settings > Voice): one fixed line in
     /// the picked voice. No microphone, no brain. The cloud voice sends only
     /// this line to OpenAI, and only with its key saved; otherwise it plays on this Mac.
-    static let testReplyText = "Hi, I'm Freefall. Hold the talk keys and tell me what to do."
+    static let testReplyText = "你好，我是 Freefall。按住说话快捷键，告诉我你想做什么。"
     var testVoice: SpeechEngine?
 
     func playTestReply(_ text: String = AppState.testReplyText) {
@@ -315,12 +317,19 @@ final class AppState: ObservableObject {
     @Published var tasks: [TaskRecord] = []
     @Published var draft = ""
     @Published var listening = false
+    // Session-only opt-in. Relaunching the app must never reopen the mic.
+    @Published private(set) var wantsContinuous = false
+    @Published private(set) var continuousVoice = false
+    @Published private(set) var continuousNote: String?
+    private var continuousMic: MicStreamer?
     @Published var live = false
     @Published var liveDetail: String?
     /// The model that transcribes on this Mac (LocalSpeechModel id); "" = in the cloud.
     @Published var speechModel: String {
         didSet {
             guard speechModel != oldValue else { return }
+            endContinuous()
+            continuousNote = nil
             defaults.set(speechModel, forKey: "speechModel")
             if !speechModel.isEmpty && live { endLive(notify: true) }
             brainSettingsChanged()
@@ -418,6 +427,12 @@ final class AppState: ObservableObject {
         voiceRate = d.object(forKey: "voiceRate") as? Double ?? 0.5
         pointerTolerance = PointerTolerance(rawValue: d.string(forKey: "pointerTolerance") ?? "") ?? .standard
         tasks = HistoryStore.load()
+        if let data = d.data(forKey: "customModels"), let saved = try? JSONDecoder().decode(CustomModels.self, from: data), saved.valid {
+            custom = saved
+        } else if provider == "Custom", let base = brainBaseURL(vendor: "openai") {
+            // Import the previous user-level configuration without modifying its TOML.
+            custom = CustomModels(url: base, main: model, aux: model).normalized
+        }
         // Before the set existed a plain flag was stored. An old `true`
         // counts as accepted for the current recipients (Live off): turning
         // Live on, or a new company, asks again.
@@ -443,13 +458,16 @@ final class AppState: ObservableObject {
             UserDefaults(suiteName: "com.apple.HIToolbox")?.array(forKey: "AppleEnabledInputSources") as? [[String: Any]])
     }
 
-    var providerSpec: String { BrainLaunch.spec(provider: provider, model: model) }
+    var providerSpec: String { provider == "Custom" ? custom.spec : BrainLaunch.spec(provider: provider, model: model) }
 
     /// Voice flags for the brain we start (a brain someone else runs keeps its own).
     /// The voice is set to stay on this Mac: the Whisper server or a speech
     /// model downloaded in Settings > Voice. Live, which streams the mic, stays off.
     var voiceKeptLocal: Bool { voiceLocal || !speechModel.isEmpty }
-    var brainArguments: [String] { BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments }
+    var brainArguments: [String] {
+        BrainLaunch.Voice(local: voiceLocal, language: voiceLanguage, model: speechModel).serveArguments
+            + (provider == "Custom" && custom.valid ? custom.arguments : [])
+    }
 
     /// What the connected brain says about its speech-to-text
     /// (`session.created.voice_local`); nil before it says so or for an older brain.
@@ -463,6 +481,7 @@ final class AppState: ObservableObject {
     /// "Voice stays on this Mac" turned on or off: Live streams the microphone
     /// to its model, so turning it on ends Live; then restart our brain.
     func setVoiceLocal(_ on: Bool) {
+        if !on { endContinuous() }
         voiceLocal = on
         if on && live { endLive(notify: true) }
         brainSettingsChanged()
@@ -474,9 +493,11 @@ final class AppState: ObservableObject {
     /// Live is on), and OpenAI when its key is saved (speech-to-text and the
     /// safety check).
     func recipients(includeLive: Bool) -> [String] {
-        Disclosure.recipients(provider: provider, model: model, liveProvider: includeLive ? LiveProviders.forApp(liveProvider) : nil,
+        let names = Disclosure.recipients(provider: provider, model: model, liveProvider: includeLive ? LiveProviders.forApp(liveProvider) : nil,
                               openAIKey: KeychainStore.has(account: "OPENAI_API_KEY"), localBaseURL: localBaseURL,
                               voiceLocal: voiceStaysLocal)
+        guard provider == "Custom", let host = URL(string: custom.url)?.host else { return names }
+        return names.map { $0 == "Custom model service" ? host : $0 }
     }
 
     /// Where the Local (Ollama) model runs, as the brain will read it.
@@ -493,7 +514,8 @@ final class AppState: ObservableObject {
 
     /// Who receives per-app notes (the planner only), named like the disclosure.
     var notesRecipient: String? {
-        Disclosure.notesRecipient(provider: provider, model: model, localBaseURL: localBaseURL)
+        if provider == "Custom" { return URL(string: custom.url)?.host ?? zh("Custom model service") }
+        return Disclosure.notesRecipient(provider: provider, model: model, localBaseURL: localBaseURL)
     }
 
     var disclosureText: String {
@@ -504,7 +526,7 @@ final class AppState: ObservableObject {
     var sharedApp: String? { privateApp.isEmpty ? nil : privateApp }
 
     var menuBarActivity: MenuBarActivity {
-        MenuBarActivity(label: status == .connected ? label : .idle, microphoneOpen: listening || live)
+        MenuBarActivity(label: status == .connected ? label : .idle, microphoneOpen: listening || live || continuousVoice)
     }
 
     /// The streaming indicator line, while connected.
@@ -575,7 +597,7 @@ final class AppState: ObservableObject {
     var missingKey: String? {
         let p = BrainLaunch.provider(named: provider)
         guard let account = p.keyAccount, !KeychainStore.has(account: account) else { return nil }
-        return "\(p.name) needs a key. Paste it in Settings > Models."
+        return "\(p.name) 需要密钥，请前往「设置」中的「模型」粘贴密钥。"
     }
 
     var current: TaskRecord? { tasks.first { $0.state == "active" } }
@@ -589,20 +611,30 @@ final class AppState: ObservableObject {
     func connect() {
         reconnectWork?.cancel()  // a connect now replaces a scheduled retry
         reconnectWork = nil
+        if wantsContinuous { endContinuous(reconnecting: true) }
         let attempt = UUID()
         connectionAttempt = attempt
         session?.close()
         session = nil
         brainReportsVoiceLocal = nil  // the next brain says for itself
+        if provider == "Custom" && !custom.valid {
+            let why = "请在设置的模型页面配置自定义服务"
+            status = .unreachable(why)
+            brainNote = why
+            failPending(why)
+            endLiveWithoutSession()
+            return
+        }
         // Nothing is captured or sent before the user accepted the disclosure.
         guard disclosureAccepted else {
+            endContinuous()
             status = .off
             needsDisclosure = true
             showDisclosure()
             return
         }
         guard let url = BrainLaunch.sessionURL(brainURL) else {
-            let why = "Enter a valid ws:// or wss:// address in Settings > Brain."
+            let why = "请在「设置」中输入有效的 ws:// 或 wss:// 服务地址。"
             status = .unreachable(why)
             brainNote = why
             failPending(why)
@@ -615,7 +647,7 @@ final class AppState: ObservableObject {
             openSession(at: url)
             return
         }
-        brainNote = brain.running ? nil : "Starting the brain"
+        brainNote = brain.running ? nil : "正在启动本机服务"
         ensureBrain(url.absoluteString) { [weak self] outcome in
             // A newer connect() owns the session now; this completion is stale.
             guard let self, self.connectionAttempt == attempt else { return }
@@ -650,9 +682,10 @@ final class AppState: ObservableObject {
     /// mode change reconnected Live): Live turns off and closes the mic
     /// instead of showing Listening with audio going nowhere.
     private func endLiveWithoutSession() {
+        endContinuous()
         guard live else { return }
         endLive(notify: false)
-        overlay.model.showError("No brain to talk to: Live is off")
+        overlay.model.showError("未连接本机服务，云端实时模式已关闭")
     }
 
     /// A key or the model changed: restart the brain we started so it picks them up.
@@ -685,7 +718,7 @@ final class AppState: ObservableObject {
             useDemoModel()
         } else {
             provider = name
-            model = BrainLaunch.provider(named: name).defaultModel
+            model = name == "Custom" ? custom.main : BrainLaunch.provider(named: name).defaultModel
         }
         applyBrainSettings()
     }
@@ -742,6 +775,7 @@ final class AppState: ObservableObject {
             self.status = .connected
             self.brainSession = created.session
             self.brainReportsVoiceLocal = created.voice_local
+            if self.wantsContinuous { self.requestContinuous(on: s) }
             self.rememberedTaskIDs.removeAll()
             self.sendMemory()  // before any queued request, so its plan gets it
             let queued = self.pendingText
@@ -766,9 +800,19 @@ final class AppState: ObservableObject {
             // Monitoring) would only fail again.
             let lost = self.status == .connected || self.reconnectAttempt > 0
             self.status = .unreachable(why)
+            self.endContinuous(notify: false)
             self.failPending(why)
             if self.live { self.endLive(notify: false) }
             if lost { self.recover(after: why) }
+        }
+        s.events.continuousState = { [weak self, weak s] on in
+            guard let self, let s, self.session === s, self.wantsContinuous else { return }
+            if on {
+                self.openContinuousMic(on: s)
+            } else {
+                if !self.continuousVoice { self.continuousNote = "本地实时模式已取消，请检查本机模型状态" }
+                self.endContinuous(notify: false)
+            }
         }
         s.events.liveState = { [weak self, weak s] l in
             guard let self, let s, self.session === s else { return }
@@ -827,7 +871,7 @@ final class AppState: ObservableObject {
     /// the picked model, or the scripted Demo model when no key is set.
     func runDemo() {
         if let missing = missingKey {
-            demo = .failed(missing + " Or go back and pick the Demo model.")
+            demo = .failed(missing + "也可以返回并选择演示模型。")
             return
         }
         demo = .running
@@ -843,7 +887,7 @@ final class AppState: ObservableObject {
     /// run. The brain matches "scroll down" before any model call, so it
     /// works with no model key and makes no network call.
     var demoInstant = false
-    static let instantDemoText = "scroll down"
+    static let instantDemoText = "向下滚动"
 
     func runInstantDemo() {
         demo = .running
@@ -863,14 +907,97 @@ final class AppState: ObservableObject {
         let key = TaskBook.run(session: brainSession, task: t.task_id)
         let planned = tasks.first { $0.run == key }?.steps.count ?? 0
         demo = t.state == "done" ? .done(planned: planned, said: demoSaid)
-            : .failed(t.notes?.last ?? "The dry run stopped before it finished.")
+            : .failed(t.notes?.last ?? "试运行提前结束。")
         forcedMode = nil
         connect()
     }
 
     func stop() {
+        endContinuous()
         pendingText.removeAll()  // a request still waiting for the brain is dropped too
         session?.userStop()
+    }
+
+    // MARK: - On-device continuous speech
+
+    func setContinuousVoice(_ on: Bool) {
+        if !on { endContinuous(); return }
+        guard !wantsContinuous, !listening, !live, !quietSessions else { return }
+        guard !speechModel.isEmpty, BrainLaunch.localEndpoint(brainURL) != nil else {
+            continuousNote = "请在语音设置中选择本机模型并连接本机服务"
+            return
+        }
+        guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return }
+        continuousNote = nil
+        wantsContinuous = true
+        if let session, status == .connected { requestContinuous(on: session) }
+        else if status != .connecting { connect() }
+    }
+
+    private func requestContinuous(on s: ClientSession) {
+        guard voiceStaysLocal, s.continuousModel == speechModel, !speechModel.isEmpty,
+              disclosureAccepted, !live, !listening else {
+            endContinuous(notify: false)
+            continuousNote = "本机语音模型未就绪，请检查语音设置并重连"
+            return
+        }
+        s.requestContinuous(true)
+    }
+
+    private func openContinuousMic(on s: ClientSession) {
+        guard continuousMic == nil, wantsContinuous, !s.stopped else { return }
+        if MicStreamer.permission == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self, weak s] _ in
+                DispatchQueue.main.async {
+                    guard let self, let s, self.session === s, self.wantsContinuous else { return }
+                    self.openContinuousMic(on: s)
+                }
+            }
+            return
+        }
+        guard MicStreamer.permission == .authorized, disclosureAccepted, voiceStaysLocal,
+              s.continuousModel == speechModel, !live, !listening else {
+            endContinuous()
+            continuousNote = "请检查麦克风权限和本机语音设置"
+            return
+        }
+        let input = MicStreamer()
+        continuousMic = input
+        input.deviceID = chosenMicrophone
+        input.onChunk = { [weak self, weak s, weak input] chunk in
+            DispatchQueue.main.async {
+                guard let self, let s, let input, self.continuousMic === input,
+                      self.session === s, self.continuousVoice else { return }
+                self.audioSeq &+= 1
+                s.sendContinuousAudio(chunk, seq: self.audioSeq)
+            }
+        }
+        input.onLevel = { [weak self, weak input] level in
+            DispatchQueue.main.async {
+                guard let self, let input, self.continuousMic === input else { return }
+                self.overlay.model.setMicLevel(level)
+            }
+        }
+        do {
+            try input.start()
+            continuousVoice = true
+            overlay.model.set(state: .listening)
+        } catch {
+            endContinuous()
+            continuousNote = "麦克风不可用，请检查输入设备"
+        }
+    }
+
+    func endContinuous(notify: Bool = true, reconnecting: Bool = false) {
+        guard wantsContinuous || continuousVoice else { return }
+        wantsContinuous = reconnecting
+        continuousVoice = false
+        let input = continuousMic
+        continuousMic = nil  // discard the tail and any queued callbacks
+        input?.stop()
+        if notify, status == .connected { session?.requestContinuous(false) }
+        overlay.model.setMicLevel(0)
+        if overlay.model.state == .listening { overlay.model.set(state: .idle) }
     }
 
     // MARK: - Live
@@ -884,7 +1011,7 @@ final class AppState: ObservableObject {
         // this Mac (the brain refuses it too), before asking for any consent.
         if voiceKeptLocal || voiceStaysLocal {
             wantsLive = false
-            overlay.model.showError("Voice stays on this Mac: Live is off")
+            overlay.model.showError("已开启本机识别，请使用本地实时模式")
             return
         }
         // The Live model's company must be in what the user accepted; if it
@@ -904,11 +1031,11 @@ final class AppState: ObservableObject {
         }
         mic.deviceID = chosenMicrophone
         do { try mic.start() } catch {
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError("麦克风不可用")
             return
         }
         live = true
-        liveDetail = "Starting"
+        liveDetail = "正在启动"
         if let session, status == .connected { session.startLive(provider: LiveProviders.forApp(liveProvider)) } else if status != .connecting { connect() }
         overlay.model.set(state: .listening)
     }
@@ -926,7 +1053,7 @@ final class AppState: ObservableObject {
     /// Push to talk: hold ⌃Space. In Live mode the mic is already open.
     func startListening() {
         session?.stopSpeaking()  // the talk shortcut silences Freefall at once
-        guard !listening, !live else { return }
+        guard !listening, !live, !wantsContinuous else { return }
         guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return }
         if session == nil || status != .connected { connect() }
         session?.resumeInput()
@@ -942,7 +1069,7 @@ final class AppState: ObservableObject {
             listening = true
             overlay.model.set(state: .listening)
         } catch {
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError("麦克风不可用")
         }
     }
 
@@ -1105,22 +1232,22 @@ extension Step {
     static func words(for line: String) -> String {
         guard let c = CommandParser.parse(line)?.command else { return line }
         switch c {
-        case .type(let t): return "Typed \"\(t)\""
+        case .type(let t): return "已输入“\(t)”"
         case .click: return "Clicked"
         case .double: return "Double-clicked"
-        case .press(let k): return "Pressed \(k.joined(separator: "+"))"
+        case .press(let k): return "已按下 \(k.joined(separator: "+"))"
         case .scroll: return "Scrolled"
         case .drag: return "Dragged"
         case .move: return "Moved"
-        case .wait(let ms): return "Waited \(ms) ms"
-        case .say(let t): return "Said \"\(t)\""
+        case .wait(let ms): return "已等待 \(ms) 毫秒"
+        case .say(let t): return "已回复“\(t)”"
         case .done(let t): return t.isEmpty ? "Done" : t
         case .inspect: return "Looked closer"
         case .pressElement: return "Pressed"
-        case .typeElement(_, let t): return "Typed \"\(t)\""
+        case .typeElement(_, let t): return "已输入“\(t)”"
         case .focusElement: return "Focused"
-        case .open(let name): return "Opened \(name)"
-        case .pointAt(_, _, let l), .pointElement(_, let l): return l.isEmpty ? "Pointed" : "Pointed at \"\(l)\""
+        case .open(let name): return "已打开 \(name)"
+        case .pointAt(_, _, let l), .pointElement(_, let l): return l.isEmpty ? "已指示位置" : "已指向“\(l)”"
         case .draw(let d): return DrawWords.done(d)
         case .clearInk: return "Cleared the drawings"
         default: return line
