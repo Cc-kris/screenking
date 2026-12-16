@@ -19,7 +19,7 @@ def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     script.parent.mkdir(parents=True)
     shutil.copyfile(Path(__file__).resolve().parents[1] / SCRIPT, script)
     settings = root / "clients/windows/Settings.cs"
-    settings.parent.mkdir(parents=True)
+    settings.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(Path(__file__).resolve().parents[1] / settings.relative_to(root), settings)
     exe = root / "clients/target/release/freefall-windows.exe"
     exe.parent.mkdir(parents=True)
