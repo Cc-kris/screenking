@@ -46,7 +46,7 @@ private func firstRunState() -> (AppState, () -> [String]) {
     #expect(specs() == ["fake:demo"], "the brain runs the scripted Demo model, not OpenAI")
     #expect(s.brainAccounts.isEmpty, "no Keychain key is read for it")
     #expect(s.effectiveMode == .dryRun)
-    #expect(s.pendingText.map(\.text) == ["scroll down"])
+    #expect(s.pendingText.map(\.text) == [AppState.instantDemoText])
     #expect(s.firstLookState == .running)
     #expect(s.provider == "OpenAI", "the user's choice is untouched")
 }
@@ -115,9 +115,9 @@ private func firstRunState() -> (AppState, () -> [String]) {
 @MainActor @Test func theAgentPageOffersItAndSaysNothingLeavesTheMac() async {
     let (s, _) = firstRunState()
     let entries = await spoken(.agent, s)
-    let look = entries.first { $0.control && $0.label == "See it work first: try scroll down" }
-    #expect(look?.hint?.contains("no model, no key and no permission") == true)
-    #expect(look?.hint?.contains("nothing leaves this Mac") == true)
+    let look = entries.first { $0.control && $0.label.contains(AppState.instantDemoText) }
+    #expect(look?.hint?.contains("无需模型、密钥或权限") == true)
+    #expect(look?.hint?.contains("不会移动、捕获屏幕或离开本机") == true)
     s.autoStartBrain = false
     let without = await spoken(.agent, s)
     #expect(!without.contains { $0.label.hasPrefix("See it work first") }, "not offered when it cannot start its own brain")
