@@ -165,6 +165,7 @@ final class AppState: ObservableObject {
             if !pickingFirstModel { providerPickedForMe = false }  // a typed model is kept at the next launch too
         }
     }
+    @Published var custom = CustomModels()
     /// The provider came from `ModelChoice.firstWorking`, not from the user,
     /// so a better one found later (a Codex sign-in, a pulled Ollama model)
     /// may replace it. Any choice the user makes clears it.
@@ -603,6 +604,7 @@ final class AppState: ObservableObject {
                               voiceLocal: voiceStaysLocal, decider: deciderSpec,
                               brainSpecs: brainReportsSpecs,
                               baseURL: { self.brainBaseURL(vendor: $0) })
+        return names
     }
 
     /// Where the Local (Ollama) model runs, as the brain will read it.

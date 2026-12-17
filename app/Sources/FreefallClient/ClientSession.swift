@@ -171,6 +171,9 @@ public final class ClientSession {
     let work = DispatchQueue(label: "freefall.exec")
     let axWork = DispatchQueue(label: "freefall.ax")
     public private(set) var live: LiveState?
+    public private(set) var continuousModel: String?
+    private var continuousRequested = false
+    private var continuousActive = false
     /// Whether the app's microphone is capturing right now (push to talk
     /// held, or Live on). The app owns the microphone, so it answers; nil
     /// counts Live alone. Read on the main thread, where brain events land.
@@ -518,6 +521,19 @@ public final class ClientSession {
         guard mayTalk else { return }
         talk.keep(chunk)
         connection.send(media: MediaFrame(kind: .pcm16, ts: clock.now(), seq: seq, payload: chunk))
+    }
+
+    public func requestContinuous(_ on: Bool) {
+        guard on != continuousRequested, !on || continuousModel != nil else { return }
+        continuousActive = false
+        continuousRequested = on
+        if on { resumeInput(); stopSpeaking() }
+        send(EventType.inputAudioContinuous, ["on": on])
+    }
+
+    public func sendContinuousAudio(_ chunk: Data, seq: UInt32) {
+        guard mayTalk, continuousRequested, continuousActive, !stopped, continuousModel != nil else { return }
+        connection.send(media: MediaFrame(kind: .continuousPCM, ts: clock.now(), seq: seq, payload: chunk))
     }
 
     /// This push to talk's audio, kept on this Mac only for the on-device
