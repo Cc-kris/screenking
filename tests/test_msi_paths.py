@@ -11,13 +11,16 @@ import pytest
 SCRIPT = Path("clients/windows/packaging/build-msi.ps1")
 
 
-@pytest.mark.skipif(sys.platform != "win32" and not shutil.which("pwsh"), reason="needs PowerShell")
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows PowerShell and .NET")
 @pytest.mark.parametrize("checkout", ["plain", "build[2026]"])
 def test_msi_uses_literal_checkout_paths(tmp_path, checkout):
     root = tmp_path / checkout
     script = root / SCRIPT
     script.parent.mkdir(parents=True)
     shutil.copyfile(Path(__file__).resolve().parents[1] / SCRIPT, script)
+    settings = root / "clients/windows/Settings.cs"
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(Path(__file__).resolve().parents[1] / settings.relative_to(root), settings)
     exe = root / "clients/target/release/freefall-windows.exe"
     exe.parent.mkdir(parents=True)
     exe.write_bytes(b"fixture")

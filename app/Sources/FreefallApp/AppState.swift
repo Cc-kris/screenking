@@ -1423,6 +1423,88 @@ final class AppState: ObservableObject {
         if overlay.model.state == .listening { overlay.model.set(state: .idle) }
     }
 
+    // MARK: - On-device continuous speech
+
+    func setContinuousVoice(_ on: Bool) {
+        if !on { endContinuous(); return }
+        guard !wantsContinuous, !listening, !live, !quietSessions else { return }
+        guard !speechModel.isEmpty, BrainLaunch.localEndpoint(brainURL) != nil else {
+            continuousNote = "请在语音设置中选择本机模型并连接本机服务"
+            return
+        }
+        guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return }
+        continuousNote = nil
+        wantsContinuous = true
+        if let session, status == .connected { requestContinuous(on: session) }
+        else if status != .connecting { connect() }
+    }
+
+    private func requestContinuous(on s: ClientSession) {
+        guard voiceStaysLocal, s.continuousModel == speechModel, !speechModel.isEmpty,
+              disclosureAccepted, !live, !listening else {
+            endContinuous(notify: false)
+            continuousNote = "本机语音模型未就绪，请检查语音设置并重连"
+            return
+        }
+        s.requestContinuous(true)
+    }
+
+    private func openContinuousMic(on s: ClientSession) {
+        guard continuousMic == nil, wantsContinuous, !s.stopped else { return }
+        if MicStreamer.permission == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self, weak s] _ in
+                DispatchQueue.main.async {
+                    guard let self, let s, self.session === s, self.wantsContinuous else { return }
+                    self.openContinuousMic(on: s)
+                }
+            }
+            return
+        }
+        guard MicStreamer.permission == .authorized, disclosureAccepted, voiceStaysLocal,
+              s.continuousModel == speechModel, !live, !listening else {
+            endContinuous()
+            continuousNote = "请检查麦克风权限和本机语音设置"
+            return
+        }
+        let input = MicStreamer()
+        continuousMic = input
+        input.deviceID = chosenMicrophone
+        input.onChunk = { [weak self, weak s, weak input] chunk in
+            DispatchQueue.main.async {
+                guard let self, let s, let input, self.continuousMic === input,
+                      self.session === s, self.continuousVoice else { return }
+                self.audioSeq &+= 1
+                s.sendContinuousAudio(chunk, seq: self.audioSeq)
+            }
+        }
+        input.onLevel = { [weak self, weak input] level in
+            DispatchQueue.main.async {
+                guard let self, let input, self.continuousMic === input else { return }
+                self.overlay.model.setMicLevel(level)
+            }
+        }
+        do {
+            try input.start()
+            continuousVoice = true
+            overlay.model.set(state: .listening)
+        } catch {
+            endContinuous()
+            continuousNote = "麦克风不可用，请检查输入设备"
+        }
+    }
+
+    func endContinuous(notify: Bool = true, reconnecting: Bool = false) {
+        guard wantsContinuous || continuousVoice else { return }
+        wantsContinuous = reconnecting
+        continuousVoice = false
+        let input = continuousMic
+        continuousMic = nil  // discard the tail and any queued callbacks
+        input?.stop()
+        if notify, status == .connected { session?.requestContinuous(false) }
+        overlay.model.setMicLevel(0)
+        if overlay.model.state == .listening { overlay.model.set(state: .idle) }
+    }
+
     // MARK: - Live
 
     /// Live on: the mic streams continuously to the live model, which watches

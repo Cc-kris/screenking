@@ -812,6 +812,8 @@ class Session:
                 # Readers wake on a push; this frame may only match now that
                 # its capture time is known (_settle, ring.shows_after).
                 self.ring.notify()
+            case "input.audio.continuous":
+                await self.set_continuous(d.get("on"))
             case "input.audio.end":
                 if self.audio_overflow:
                     self.audio_overflow = False
@@ -1727,6 +1729,8 @@ class Session:
             # Never leave the session busy for good, even when the caller is
             # cancelled while waiting.
             self.stopping = False
+        if was_continuous and (notify or self.guard_tripped()):
+            await self.emit("continuous.state", on=False)
         if notify:
             await self.label("Paused")
             await self.publish_tasks()

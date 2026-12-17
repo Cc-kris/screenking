@@ -22,11 +22,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
   RUST_TOOLCHAIN: "1.98.1"
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   # A tag must name the version the tree says (pyproject.toml, which
@@ -87,6 +88,7 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          ref: ${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -171,6 +173,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          ref: ${{ env.RELEASE_TAG }}
           persist-credentials: false
       - name: Is the AppImage build in this tree?
         id: has
@@ -212,6 +215,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          ref: ${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -224,7 +228,7 @@ jobs:
       - name: Build the MSI
         shell: pwsh
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           if ($env:TAG -notmatch '^v?(\d+\.\d+\.\d+)(?:-.*)?$') { throw "invalid version tag $env:TAG" }
           $version = $Matches[1]
@@ -257,6 +261,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          ref: ${{ env.RELEASE_TAG }}
           persist-credentials: false
       # Release files live in dist/ only. The repo's own assets/ folder (README
       # images) never goes near a release.
@@ -267,7 +272,7 @@ jobs:
           merge-multiple: true
       - name: Homebrew cask with this version and the DMG's SHA-256 (when the cask is in the tree)
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           mkdir -p dist
           if [ -f packaging/homebrew/freefall.rb ] && [ -f dist/ScreenKing-macOS.dmg ]; then
@@ -297,7 +302,7 @@ jobs:
       - name: Draft release (never published here)
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         # Uploads only into a draft: a release that is already published is never changed.
         # The notes are docs/release-notes/<tag>.md when the tree has it (written
         # for the release), else GitHub's generated list of merged pull requests.
