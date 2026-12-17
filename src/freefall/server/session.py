@@ -840,8 +840,6 @@ class Session:
                 early, self.early = self.early, None
                 self.transcription = asyncio.create_task(self.listen(bytes(self.audio), early))
                 self.audio.clear()
-            case "input.audio.continuous":
-                await self.set_continuous(d.get("on"))
             case "input.text.append":
                 replay = d.get("replay", False)
                 if not isinstance(replay, bool):
