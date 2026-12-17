@@ -18,9 +18,10 @@ from PIL import Image
 from .. import draw, instant
 from ..app_notes import AppNotes
 from ..audio import local_speech
-from ..audio.local_speech import LocalSpeechError, is_local
+from ..audio.local_speech import LocalSpeechError, is_local, problem as speech_problem
 from ..audio.early import EarlyTranscriber, early_enabled
 from ..audio.stt import AudioTooLong, MissingSTTKey, SpeechOff, make_stt, voice_stays_local
+from ..audio.vad import EnergyVAD
 from ..audio.utterance import clean_transcript, heard_speech, is_stop
 from ..brain import BrainConfig
 from ..brain.prompt import BACKGROUND_HINT
@@ -550,8 +551,6 @@ class Session:
             if event.kind == "start":
                 self.continuous_busy = self.turn_busy()
             elif event.kind == "end":
-                # Keep at most one follow-up while Whisper is finishing. A
-                # sentence heard during a task can stop it, never queue actions.
                 self.continuous_pending = (event.pcm, self.continuous_busy or self.turn_busy())
                 if self.continuous_job is None or self.continuous_job.done():
                     self.continuous_job = asyncio.create_task(self.listen_continuously(vad))
@@ -567,7 +566,7 @@ class Session:
         if not math.isfinite(ts) or ts < 0:
             raise ValueError("invalid timestamp")
         payload = msg[HEADER.size :]
-        if kind == 4:  # Never fall through to cloud Live or push-to-talk.
+        if kind == 4:
             self.continuous_audio(payload)
             return
         if kind == 2 and self.live is not None:
@@ -691,7 +690,7 @@ class Session:
         tags dropped, a stop word stops, anything else is the user's task)."""
         await self.listen(b"", transcript=text)
 
-    async def listen(self, pcm, early=None, transcript: str | None = None):
+    async def listen(self, pcm, early=None, transcript: str | None = None, vad=None, busy=False):
         try:
             failure = None
             text = transcript
@@ -720,11 +719,9 @@ class Session:
                 await self.stop()
                 return
             if not self.guard_tripped():
-                if vad is not None:
-                    if busy or self.turn_busy():
-                        await self.emit("error", code="audio_busy", message="任务执行中，请完成后再说")
-                        return
-                    self.request_pointer = _point(self.state.get("pointer"))
+                if vad is not None and (busy or self.turn_busy()):
+                    await self.emit("error", code="audio_busy", message="任务执行中，请完成后再说")
+                    return
                 await self.start(text, user=True)  # spoken by the user
         except MissingSTTKey as exc:
             await self.audio_error(
@@ -815,8 +812,6 @@ class Session:
                 # Readers wake on a push; this frame may only match now that
                 # its capture time is known (_settle, ring.shows_after).
                 self.ring.notify()
-            case "input.audio.continuous":
-                await self.set_continuous(d.get("on"))
             case "input.audio.end":
                 if self.audio_overflow:
                     self.audio_overflow = False
@@ -843,6 +838,8 @@ class Session:
                 early, self.early = self.early, None
                 self.transcription = asyncio.create_task(self.listen(bytes(self.audio), early))
                 self.audio.clear()
+            case "input.audio.continuous":
+                await self.set_continuous(d.get("on"))
             case "input.text.append":
                 replay = d.get("replay", False)
                 if not isinstance(replay, bool):
@@ -1730,11 +1727,11 @@ class Session:
             # Never leave the session busy for good, even when the caller is
             # cancelled while waiting.
             self.stopping = False
-        if was_continuous and (notify or self.guard_tripped()):
-            await self.emit("continuous.state", on=False)
         if notify:
             await self.label("Paused")
             await self.publish_tasks()
+        if was_continuous:
+            await self.emit("continuous.state", on=False)
 
     async def close(self):
         async with AsyncExitStack() as cleanup:

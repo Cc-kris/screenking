@@ -108,6 +108,7 @@ public enum Disclosure {
     /// settings say (a key in the shell it was started from).
     public static func recipients(provider: String, model: String? = nil, liveProvider: String?, openAIKey: Bool,
                                   localBaseURL: String? = nil, voiceLocal: Bool = false,
+                                  speechProvider: String? = nil,
                                   decider: String? = nil,
                                   brainSpecs: [String] = [], baseURL: (String) -> String? = { _ in nil }) -> [String] {
         var out: [String] = []
@@ -119,6 +120,9 @@ public enum Disclosure {
         }
         add(deciderCompany(decider))
         if openAIKey { add("OpenAI") }
+        if !voiceLocal, let speechProvider {
+            add(company(vendor: speechProvider))
+        }
         brainSpecs.forEach { add(recipient(spec: $0, baseURL: baseURL)) }
         return out
     }
@@ -269,9 +273,11 @@ public enum Disclosure {
     /// Turning Live on later asks again with it named (`Consent`).
     public static func firstRun(provider: String, model: String?, liveProvider: String, liveOn: Bool,
                                 openAIKey: Bool, localBaseURL: String? = nil, voiceLocal: Bool = false,
-                                memoryOn: Bool = false, decider: String? = nil) -> String {
+                                memoryOn: Bool = false, decider: String? = nil,
+                                speechProvider: String? = nil) -> String {
         firstRun(recipients: recipients(provider: provider, model: model, liveProvider: liveOn ? liveProvider : nil,
                                         openAIKey: openAIKey, localBaseURL: localBaseURL, voiceLocal: voiceLocal,
+                                        speechProvider: speechProvider,
                                         decider: decider),
                  voiceLocal: voiceLocal, memoryOn: memoryOn)
     }

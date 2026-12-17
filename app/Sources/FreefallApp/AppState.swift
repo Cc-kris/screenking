@@ -614,7 +614,9 @@ final class AppState: ObservableObject {
                               voiceLocal: voiceStaysLocal, decider: deciderSpec,
                               brainSpecs: brainReportsSpecs,
                               baseURL: { self.brainBaseURL(vendor: $0) })
-        return names
+        return names.map { name in
+            name == "Custom model service" ? (URL(string: custom.url)?.host ?? zh(name)) : name
+        }
     }
 
     /// Where the Local (Ollama) model runs, as the brain will read it.

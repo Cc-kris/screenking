@@ -56,8 +56,7 @@ extension OnboardingView {
     /// speech to text and the safety check still go to that company.
     static let demoLine = "演示模型仅在本机展示操作计划和目标位置，不会实际操作。要执行任务，请选择其他模型。"
 
-    static let firstLookHint = "A dry run with no model, no key and no permission: Freefall turns the words into a "
-        + "scroll and shows it. Nothing moves, nothing is captured and nothing leaves this Mac."
+    static let firstLookHint = "无需模型、密钥或权限的试运行：ScreenKing 将文字变成滚动提示。不会移动、捕获屏幕或离开本机。"
 
     /// What the first look did, in one line; nil before it ran.
     var firstLookLine: String? {
