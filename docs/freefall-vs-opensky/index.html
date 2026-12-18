@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://github.com/Cc-kris/screenking/releases/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="article:modified_time" content="2026-12-15">
+<meta property="article:modified_time" content="2026-12-17">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://github.com/Cc-kris/screenking/releases/og.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -85,30 +85,34 @@
   </div>
 
   <h2>Side by side</h2>
+  <p class="muted small">As of 17 Dec 2026. Opensky facts come from <a href="https://github.com/saadkamal/opensky">its README</a> for version 0.9.0. "Not in its README" means the README does not say, not that the answer is no.</p>
   <div class="table">
   <table>
     <thead><tr><th></th><th>ScreenKing</th><th>Opensky</th></tr></thead>
     <tbody>
       <tr><th>License</th><td>MIT, open source</td><td>MIT, open source</td></tr>
-      <tr><th>Launched</th><td>The night OpenAI Skydive launched (14 Dec 2026)</td><td>The same night</td></tr>
-      <tr><th>Platforms</th><td>macOS 14+; Windows and Linux in preview</td><td>macOS, Windows and Linux downloads, signed on Mac and Windows</td></tr>
-      <tr><th>Input</th><td>Voice or text</td><td>Voice or text</td></tr>
-      <tr><th>Models</th><td>OpenAI, Anthropic, Google Gemini, OpenRouter, local (Ollama, LM Studio)</td><td>ChatGPT via Codex sign-in, Gemini Live, OpenAI Realtime, OpenRouter, Vercel AI Gateway, and local Ollama, MonstarX Studio and MiniCPM Live</td></tr>
-      <tr><th>Price</th><td>Free; your own model API usage, or nothing with a local model</td><td>Free, open source</td></tr>
-      <tr><th>Sensitive-action confirmation</th><td>Enforced in code on your Mac before sending, deleting, buying or paying</td><td>Local approval before most model-proposed actions since 0.7.0; simple navigation can run without a prompt (<a href="https://github.com/saadkamal/opensky/blob/v0.7.0/SECURITY.md">its security notes</a>)</td></tr>
+      <tr><th>Latest release</th><td>v0.3.0, 17 Dec 2026</td><td>0.9.0, 17 Dec 2026</td></tr>
+      <tr><th>Platforms</th><td>Mac app (macOS 14+, Apple silicon); Windows x64 installer and Linux x86_64 AppImage in preview</td><td>macOS (Apple silicon), Windows x64, Linux x64</td></tr>
+      <tr><th>Signed downloads</th><td>Mac and Windows not signed yet; the one-line installer checks the download against SHA256SUMS</td><td>Mac and Windows signed, Mac notarized</td></tr>
+      <tr><th>Models</th><td>OpenAI, Anthropic, Google Gemini, OpenRouter, your ChatGPT plan (Sign in with ChatGPT on Mac), local (Ollama, LM Studio, any OpenAI-compatible server)</td><td>ChatGPT sign-in, API keys (OpenAI, Google, OpenRouter, Vercel, DeepSeek, TrustedRouter), local and OpenAI-compatible servers</td></tr>
+      <tr><th>Default model</th><td>Picks the best working model from its public benchmark, one that passed every safety check</td><td>Not in its README</td></tr>
+      <tr><th>Voice</th><td>Push to talk with an on-device fallback; Live voice with a full-duplex option: talk over it and it stops, say "stop" and the work stops</td><td>On-device speech on Mac and Windows, or a live conversation with Gemini or OpenAI; press or say Stop</td></tr>
+      <tr><th>Sensitive-action confirmation</th><td>Enforced in code before sending, deleting, buying or paying; quitting an app or closing a window always asks</td><td>Shows what it will do before it sends, buys, deletes, moves or records; optional approval for every click and keystroke</td></tr>
+      <tr><th>Before the first frame</th><td>Names every hosted service that gets your screen, text or audio; on Windows and Linux nothing is captured before you agree</td><td>Settings show who hears you; an on-device option keeps everything local</td></tr>
       <tr><th>Emergency stop</th><td>Esc twice stops everything</td><td>Esc</td></tr>
-      <tr><th>Acts without moving your pointer</th><td>Yes, background mode</td><td>Not checked</td></tr>
-      <tr><th>Other agents can drive it (MCP)</th><td>Yes (Claude Code, Codex, Cursor)</td><td>Not checked</td></tr>
-      <tr><th>Telemetry</th><td>None</td><td>Not checked</td></tr>
-      <tr><th>GitHub stars</th><td>1,200+ and 190+ forks in its first day</td><td>About 320</td></tr>
+      <tr><th>Acts without moving your pointer</th><td>Yes, background mode</td><td>For supported buttons</td></tr>
+      <tr><th>Other agents can drive it (MCP)</th><td>Yes (Claude Code, Codex, Cursor)</td><td>Not in its README</td></tr>
+      <tr><th>Telemetry</th><td>None</td><td>Not in its README</td></tr>
+      <tr><th>GitHub stars and forks</th><td>24,000+ stars, 4,300+ forks</td><td>4,400+ stars, 630 forks</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="muted small">"Not checked" means we have not verified it for Opensky, not that the answer is no. Opensky: <a href="https://github.com/saadkamal/opensky">github.com/saadkamal/opensky</a>. There are other projects named OpenSky; this page is about that one.</p>
+  <p class="muted small">There are other projects named OpenSky; this page is about <a href="https://github.com/saadkamal/opensky">github.com/saadkamal/opensky</a>. More projects, including DeskDive, Open Skydive (Valen Team) and OpenDive, are compared in <a href="../best-openai-skydive-alternatives/">the best OpenAI Skydive alternatives</a>.</p>
 
   <h2>Pick ScreenKing if</h2>
   <ul>
-    <li>You are on a Mac (macOS 14 or later).</li>
+    <li>You want one agent on Mac, Windows and Linux that works with the model you already pay for, your ChatGPT plan, or a local model.</li>
+    <li>You want a voice you can interrupt: talk over it, or say "stop".</li>
     <li>You want a confirmation enforced in code for sending, deleting, buying and paying, and the other steps to run without a prompt each.</li>
     <li>You want it to work inside one app while you keep using your mouse and keyboard.</li>
     <li>You want Claude Code, Codex or Cursor to drive it over MCP.</li>
@@ -116,7 +120,7 @@
 
   <h2>Pick Opensky if</h2>
   <ul>
-    <li>You need Windows or Linux today. Its downloads cover macOS, Windows and Linux, signed on Mac and Windows.</li>
+    <li>You need a signed Windows installer or a notarized Mac app today.</li>
   </ul>
 
   <section class="faq">
@@ -132,8 +136,6 @@
   <h3>How many GitHub stars do ScreenKing and Opensky have?</h3>
   <p>As of 15 Dec 2026, ScreenKing had 1,200+ GitHub stars and 190+ forks in its first day; Opensky had about 320 stars.</p>
   </section>
-
-  <p>More options: <a href="../best-openai-skydive-alternatives/">the best OpenAI Skydive alternatives</a>.</p>
 
   <div class="cta">
     <p>On a Mac? ScreenKing is free and open source. Star it on GitHub to follow Windows and Linux support.</p>

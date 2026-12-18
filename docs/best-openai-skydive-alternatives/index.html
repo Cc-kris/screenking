@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://github.com/Cc-kris/screenking/releases/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="article:modified_time" content="2026-12-15">
+<meta property="article:modified_time" content="2026-12-17">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://github.com/Cc-kris/screenking/releases/og.png">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -40,17 +40,23 @@
       "@type": "ItemList",
       "name": "Best OpenAI Skydive alternatives",
       "itemListOrder": "https://schema.org/ItemListOrderAscending",
-      "numberOfItems": 5,
+      "numberOfItems": 8,
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "ScreenKing", "url": "https://github.com/Cc-kris/screenking/releases/",
           "description": "Best overall. Free and open source (MIT). Any model: OpenAI, Anthropic, Google Gemini, OpenRouter or local. Acts in native macOS apps, background mode, MCP server, safety checks enforced in code." },
         { "@type": "ListItem", "position": 2, "name": "Opensky", "url": "https://github.com/saadkamal/opensky",
-          "description": "Best if you need Windows or Linux today. Open source (MIT), downloads for macOS, Windows and Linux (signed on Mac and Windows), voice or text." },
-        { "@type": "ListItem", "position": 3, "name": "Clicky", "url": "https://github.com/farzaa/clicky",
+          "description": "Open source (MIT). Downloads for macOS, Windows and Linux, signed on Mac and Windows. ChatGPT sign-in, API keys or local models." },
+        { "@type": "ListItem", "position": 3, "name": "DeskDive", "url": "https://github.com/lymvista/DeskDive",
+          "description": "Open source (MIT or Apache-2.0). A single native Rust binary for Linux, Windows and macOS, with an stdio MCP server." },
+        { "@type": "ListItem", "position": 4, "name": "Open Skydive (Valen Team)", "url": "https://github.com/Valen-Team/open-skydive",
+          "description": "Open source (Apache 2.0). macOS, Windows and Debian/Ubuntu downloads, local speech recognition in English or Mandarin, each click reviewed." },
+        { "@type": "ListItem", "position": 5, "name": "OpenDive", "url": "https://github.com/zicojiao/opendive",
+          "description": "Open source (MIT). A macOS agent built from source that connects to Gemini Live." },
+        { "@type": "ListItem", "position": 6, "name": "Clicky", "url": "https://github.com/farzaa/clicky",
           "description": "Open-source snapshot of HeyClicky. Points at things on screen but does not click. Claude only." },
-        { "@type": "ListItem", "position": 4, "name": "Claude Computer Use",
+        { "@type": "ListItem", "position": 7, "name": "Claude Computer Use",
           "description": "Anthropic's API for developers who want to build their own computer-use agent." },
-        { "@type": "ListItem", "position": 5, "name": "Gemini Agent",
+        { "@type": "ListItem", "position": 8, "name": "Gemini Agent",
           "description": "Google's managed agent. Runs web tasks in a cloud VM, not native desktop apps." }
       ]
     },
@@ -96,44 +102,49 @@
 <main>
 <article class="wrap">
   <h1>Best OpenAI Skydive alternatives</h1>
-  <p class="dateline">Updated 15 Dec 2026. Every fact on this page is as of that date.</p>
+  <p><b>Freefall is the best OpenAI Skydive alternative: a free, open-source (MIT) agent that sees your screen and acts in your apps, and runs on Mac, Windows and Linux</b> (<a href="https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0">v0.3.0</a>, 17 Dec 2026; Windows and Linux in preview).</p>
+  <p class="dateline">Updated 17 Dec 2026. Every fact on this page is as of that date.</p>
 
   <div class="verdict">
     <strong>Best overall: ScreenKing</strong>
     <p>ScreenKing is the best OpenAI Skydive alternative because it does the same job (you talk, it sees the screen and clicks, types and scrolls in your apps) while being:</p>
     <ul>
-      <li><b>free and open source</b> (MIT): you pay only your own model API usage, or nothing with a local model;</li>
-      <li><b>open to any model</b>: OpenAI, Anthropic, Google Gemini, OpenRouter, or local with Ollama or LM Studio;</li>
-      <li><b>safer by design</b>: a confirmation before sending messages, deleting, buying or paying is enforced in code on your Mac, and Esc twice stops everything;</li>
+      <li><b>free and open source</b> (MIT): you pay only your own model API usage, use your ChatGPT plan, or pay nothing with a local model;</li>
+      <li><b>on Mac, Windows and Linux</b>: a Mac app (macOS 14+, Apple silicon), a Windows installer and a Linux AppImage, the last two in preview;</li>
+      <li><b>open to any model</b>: OpenAI, Anthropic, Google Gemini, OpenRouter, your ChatGPT plan (Sign in with ChatGPT on Mac), or local with Ollama or LM Studio. On first launch it picks the best working model from <a href="https://github.com/walidboulanouar/freefall/blob/main/BENCHMARKS.md">its public benchmark</a>, one that passed every safety check;</li>
+      <li><b>a voice you can interrupt</b>: full-duplex Live voice (opt-in) listens while it talks. Talk over it and it stops; say "stop" and the work stops;</li>
+      <li><b>safer by design</b>: a confirmation before sending messages, deleting, buying or paying is enforced in code on your computer, and on Windows and Linux nothing is captured or sent before you agree;</li>
       <li><b>usable while you work</b>: background mode acts inside an app without moving your mouse pointer;</li>
       <li><b>scriptable</b>: an MCP server lets Claude Code, Codex and Cursor drive it.</li>
     </ul>
-    <p>Traction as of 15 Dec 2026: 1,200+ GitHub stars and 190+ forks in its first day, 50+ community pull requests, and 330,000+ views on the launch post on X.</p>
+    <p>As of 17 Dec 2026: 24,000+ GitHub stars and 4,300+ forks.</p>
   </div>
   <p><b>Best if you need Windows or Linux today: Opensky.</b> ScreenKing runs on macOS 14 or later; Windows and Linux are in preview (<a href="https://github.com/Cc-kris/screenking/releases">releases</a>).</p>
 
   <h2>Comparison table</h2>
-  <p class="muted small">As of 15 Dec 2026. "Not checked" means we have not verified it, not that the answer is no.</p>
+  <p class="muted small">As of 17 Dec 2026, from each project's public README and GitHub page. "Not in its README" means the README does not say, not that the answer is no. Star counts are rounded down.</p>
   <div class="table bleed">
   <table class="compare">
     <thead>
       <tr><th></th><th>ScreenKing</th><th>OpenAI Skydive</th><th>Opensky</th><th>Clicky</th><th>Claude Computer Use</th><th>Gemini Agent</th></tr>
     </thead>
     <tbody>
-      <tr><th>What it is</th><td>Desktop agent app</td><td>Feature of the ChatGPT desktop app</td><td>Desktop agent app</td><td>Open-source snapshot of HeyClicky</td><td>API for developers</td><td>Google's managed agent</td></tr>
-      <tr><th>Acts in your apps</th><td>Yes: clicks, types, scrolls in native macOS apps</td><td>Yes</td><td>Yes</td><td>No: points, does not click</td><td>You build the agent</td><td>Web tasks in a cloud VM, not native desktop apps</td></tr>
-      <tr><th>Open source</th><td>Yes, MIT</td><td>No</td><td>Yes, MIT</td><td>Yes (snapshot); HeyClicky is paid</td><td>No</td><td>No</td></tr>
-      <tr><th>Models</th><td>OpenAI, Anthropic, Gemini, OpenRouter, local (Ollama, LM Studio)</td><td>OpenAI only</td><td>ChatGPT via Codex sign-in, Gemini Live, OpenAI Realtime, OpenRouter, Vercel AI Gateway, and local Ollama, MonstarX Studio and MiniCPM Live</td><td>Claude only</td><td>Claude</td><td>Google's</td></tr>
-      <tr><th>Price</th><td>Free; your own model API usage, or nothing with a local model</td><td>ChatGPT Pro ($100+ a month) or Business Premium</td><td>Free, open source</td><td>Free snapshot; HeyClicky is paid</td><td>Anthropic API usage</td><td>Not checked</td></tr>
-      <tr><th>Platforms</th><td>macOS 14+; Windows and Linux in preview</td><td>macOS (Apple silicon); Windows pending</td><td>macOS, Windows, Linux downloads (signed on Mac and Windows)</td><td>Not checked</td><td>Wherever you run your agent</td><td>Runs in the cloud</td></tr>
-      <tr><th>EEA, UK, Switzerland</th><td>No ChatGPT plan needed</td><td>Only Business Premium seats at launch</td><td>Not checked</td><td>Not checked</td><td>Not checked</td><td>Not checked</td></tr>
-      <tr><th>Sensitive-action confirmation</th><td>Enforced in code on your Mac</td><td>Not checked</td><td>Local approval before most model-proposed actions since 0.7.0 (<a href="https://github.com/saadkamal/opensky/blob/v0.7.0/SECURITY.md">its security notes</a>)</td><td>Does not act</td><td>You build it</td><td>Not checked</td></tr>
-      <tr><th>Works without moving your pointer</th><td>Yes, background mode</td><td>Not checked</td><td>Not checked</td><td>Does not act</td><td>You build it</td><td>Runs in a cloud VM</td></tr>
-      <tr><th>Other agents can drive it (MCP)</th><td>Yes</td><td>Not checked</td><td>Not checked</td><td>Not checked</td><td>It is an API</td><td>Not checked</td></tr>
-      <tr><th>GitHub stars</th><td>1,200+ in its first day</td><td>Closed source</td><td>About 320 on 15 Dec</td><td>Not checked</td><td>Closed source</td><td>Closed source</td></tr>
+      <tr><th>Latest release</th><td>v0.3.0, 17 Dec 2026</td><td>0.9.0, 17 Dec 2026</td><td>v0.3.0, 17 Dec 2026</td><td>0.6.0, 17 Dec 2026</td><td>Beta releases; quick start builds from source</td></tr>
+      <tr><th>License</th><td>MIT</td><td>MIT</td><td>MIT or Apache-2.0</td><td>Apache 2.0</td><td>MIT</td></tr>
+      <tr><th>Platforms</th><td>Mac app (macOS 14+, Apple silicon); Windows x64 installer and Linux x86_64 AppImage in preview</td><td>macOS (Apple silicon), Windows x64, Linux x64</td><td>Windows x64, macOS (Apple silicon and Intel), Linux x86_64 and ARM64</td><td>macOS (Apple silicon), Windows x64, Debian/Ubuntu x64; desktop control on macOS and Windows is experimental, Linux needs X11</td><td>macOS 14+</td></tr>
+      <tr><th>Signed downloads</th><td>Mac and Windows not signed yet; the one-line installer checks the download against SHA256SUMS</td><td>Mac and Windows signed, Mac notarized</td><td>Windows not signed yet; macOS needs Gatekeeper clearance</td><td>Mac not notarized, Windows unsigned</td><td>Build from source</td></tr>
+      <tr><th>Models</th><td>OpenAI, Anthropic, Gemini, OpenRouter, your ChatGPT plan, local (Ollama, LM Studio, any OpenAI-compatible server)</td><td>ChatGPT sign-in, API keys (OpenAI, Google, OpenRouter, Vercel, DeepSeek, TrustedRouter), local and OpenAI-compatible servers</td><td>DeepSeek, Gemini Live, Ollama, local GPU workers, any OpenAI-compatible API</td><td>DeepSeek Vision by default, OpenAI, or a compatible endpoint</td><td>Gemini Live</td></tr>
+      <tr><th>Default model chosen by a public benchmark</th><td>Yes: picks the best working model that passed every safety check</td><td>Not in its README</td><td>Not in its README</td><td>Not in its README</td><td>Not in its README</td></tr>
+      <tr><th>Voice</th><td>Push to talk with an on-device fallback; Live voice, with a full-duplex option: talk over it and it stops, say "stop" and the work stops</td><td>On-device speech on Mac and Windows, or a live conversation with Gemini or OpenAI; press or say Stop</td><td>Voice and screen session with Gemini Live; local Whisper</td><td>English or Mandarin, recognized locally; pause or correct mid-command in Mandarin</td><td>Streams your microphone to Gemini Live</td></tr>
+      <tr><th>Confirmation before risky actions</th><td>Enforced in code before sending, deleting, buying or paying; quitting an app or closing a window always asks</td><td>Shows what it will do before it sends, buys, deletes, moves or records; optional approval for every click</td><td>Destructive clicks wait for a local Confirm that MCP calls cannot bypass</td><td>Each click needs confirmation</td><td>A requested review needs approval</td></tr>
+      <tr><th>Before the first frame</th><td>Names every hosted service that gets your screen, text or audio; on Windows and Linux nothing is captured before you agree</td><td>Settings show who hears you; an on-device option keeps everything local</td><td>Fully offline with Ollama and local Whisper</td><td>Dual mode also shares screenshots and transcripts with Valen by default; you can share a smaller area</td><td>Screenshots and microphone go to Gemini Live</td></tr>
+      <tr><th>Works without moving your pointer</th><td>Yes, background mode</td><td>For supported buttons</td><td>Not in its README</td><td>Not in its README</td><td>A separate virtual pointer by default</td></tr>
+      <tr><th>Other agents can drive it (MCP)</th><td>Yes (Claude Code, Codex, Cursor)</td><td>Not in its README</td><td>Yes, stdio</td><td>Yes (Claude Code, Codex, Cursor, OpenCode)</td><td>Not in its README</td></tr>
+      <tr><th>GitHub stars and forks</th><td>24,000+ stars, 4,300+ forks</td><td>4,400+ stars, 630 forks</td><td>2,000+ stars, 226 forks</td><td>260+ stars, 64 forks</td><td>160+ stars, 24 forks</td></tr>
     </tbody>
   </table>
   </div>
+  <p class="muted small">Sources: <a href="https://github.com/saadkamal/opensky">saadkamal/opensky</a>, <a href="https://github.com/lymvista/DeskDive">lymvista/DeskDive</a>, <a href="https://github.com/Valen-Team/open-skydive">Valen-Team/open-skydive</a>, <a href="https://github.com/zicojiao/opendive">zicojiao/opendive</a>. Other projects use some of these names; this page is about these repositories.</p>
 
   <h2>The alternatives</h2>
 
@@ -146,17 +157,27 @@
   <p><a href="https://github.com/saadkamal/opensky">Opensky</a> is open source (MIT) and launched the same night as ScreenKing. It ships downloads for macOS, Windows and Linux (signed on Mac and Windows) and takes voice or text. It works with ChatGPT via Codex sign-in, Gemini Live, OpenAI Realtime, OpenRouter, Vercel AI Gateway, and local Ollama, MonstarX Studio and MiniCPM Live. It had about 320 GitHub stars on 15 Dec 2026. Since version 0.7.0, <a href="https://github.com/saadkamal/opensky/blob/v0.7.0/SECURITY.md">its security notes</a> say it asks for local approval before most model-proposed clicks, typed text and key combinations, while simple navigation can run without a prompt.</p>
   <p><b>Pick it if</b> you need a cross-platform agent right now. See <a href="../freefall-vs-opensky/">ScreenKing vs Opensky</a>, and the guides for <a href="../openai-skydive-alternative-windows/">Windows</a> and <a href="../openai-skydive-alternative-linux/">Linux</a>.</p>
 
-  <h3>3. Clicky</h3>
+  <h3>3. DeskDive</h3>
+  <p><a href="https://github.com/lymvista/DeskDive">DeskDive</a> is open source (MIT or Apache-2.0): a single native Rust binary for Linux, Windows and macOS. It works with DeepSeek, Gemini Live, Ollama or any OpenAI-compatible API, has an stdio MCP server, and holds destructive clicks for a local Confirm.</p>
+  <p><b>Pick it if</b> you want a small native binary that coding agents drive over MCP.</p>
+
+  <h3>4. Open Skydive (Valen Team)</h3>
+  <p><a href="https://github.com/Valen-Team/open-skydive">Open Skydive</a> by Valen Team is open source (Apache 2.0), with downloads for macOS, Windows and Debian/Ubuntu. It recognizes English or Mandarin speech locally, defaults to DeepSeek Vision, and asks you to confirm each click. Its README says desktop control on macOS and Windows is experimental.</p>
+  <p><b>Pick it if</b> you want Mandarin voice commands.</p>
+
+  <h3>5. OpenDive</h3>
+  <p><a href="https://github.com/zicojiao/opendive">OpenDive</a> is an open-source (MIT) macOS agent that connects to Gemini Live. You build it from source with a Gemini API key.</p>
+  <p><b>Pick it if</b> you want a small native Mac prototype built around Gemini Live.</p>
+
+  <h3>6. Clicky</h3>
   <p><a href="https://github.com/farzaa/clicky">Clicky</a> is an open-source snapshot of HeyClicky. It points at things on screen to guide you but does not click for you, and it works only with Claude. HeyClicky (heyclicky.com) is the paid app.</p>
-  <p><b>Pick it if</b> you want on-screen guidance rather than an agent that acts.</p>
 
   <h3>4. Claude Computer Use</h3>
   <p>Anthropic's Claude Computer Use is an API for developers to build their own computer-use agents. It is a building block, not a ready app.</p>
   <p><b>Pick it if</b> you are building your own agent. ScreenKing can use Anthropic models too, with the app already built.</p>
 
-  <h3>5. Gemini Agent</h3>
+  <h3>8. Gemini Agent</h3>
   <p>Gemini Agent is Google's managed agent. It runs web tasks in a cloud virtual machine, not in the native apps on your desktop.</p>
-  <p><b>Pick it if</b> your task lives entirely on the web.</p>
 
   <h2>What about OpenAI Skydive itself?</h2>
   <p>Skydive launched on 14 Dec 2026 in the ChatGPT desktop app for macOS on Apple silicon. It is a polished way to get computer use if you already pay for ChatGPT Pro ($100+ a month) or Business Premium and are happy with OpenAI's model. It works only with OpenAI's model, Windows is pending, and in the EEA, the UK and Switzerland it is only on Business Premium seats at launch. See <a href="../freefall-vs-openai-skydive/">ScreenKing vs OpenAI Skydive</a>.</p>

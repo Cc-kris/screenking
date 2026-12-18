@@ -32,21 +32,26 @@
       "sameAs": ["https://github.com/Cc-kris/screenking"],
       "downloadUrl": "https://github.com/Cc-kris/screenking",
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "macOS 14 or later (Apple silicon)",
+      "operatingSystem": "macOS 14 or later (Apple silicon), Windows x64 (preview), Linux x86_64 (preview)",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "featureList": [
-        "Voice and text control of your Mac",
+        "Downloads for Mac, Windows and Linux (Windows and Linux in preview)",
+        "Voice and text control of your computer",
+        "Full-duplex Live voice (opt-in): talk over it and it stops, say stop and the work stops",
+        "Picks the best working model from its public benchmark on first launch",
+        "Sign in with ChatGPT on Mac",
         "Sees the screen and clicks, types and scrolls in your apps",
         "Any model: OpenAI, Anthropic, Google Gemini, OpenRouter, Ollama, LM Studio",
         "Background mode: acts inside an app without moving your mouse pointer",
         "MCP server so Claude Code, Codex and Cursor can drive it",
-        "Confirmation before sending messages, deleting, buying or paying, enforced in code on your Mac",
+        "Confirmation before sending messages, deleting, buying or paying, enforced in code on your computer",
+        "On Windows and Linux, nothing is captured or sent before you agree",
         "Press Esc twice to stop everything",
         "No telemetry"
       ],
-      "dateModified": "2026-12-15"
+      "dateModified": "2026-12-17"
     },
     {
       "@type": "WebSite",
@@ -89,6 +94,18 @@
   </section>
 
   <section class="wrap">
+    <h2 id="whats-new">What's new in v0.3.0</h2>
+    <p class="muted small">Released 17 Dec 2026. <a href="https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0">Release notes and downloads</a>.</p>
+    <p>About 200 changes since 0.2.0, most of them reported or written by people testing 0.2.0.</p>
+    <ul>
+      <li><b>Mac, Windows and Linux downloads.</b> A Mac app, a Windows installer and a Linux AppImage in one release. Windows and Linux are previews.</li>
+      <li><b>Full-duplex Live voice (opt-in).</b> Google's gemini-live-duplex-1 listens while it talks: talk over it and its voice and running actions stop; say "stop" and the work stops.</li>
+      <li><b>The best model, picked for you.</b> On first launch Freefall picks the best working model from <a href="https://github.com/walidboulanouar/freefall/blob/main/BENCHMARKS.md">its public benchmark</a>, one that passed every safety check. A model you choose always wins.</li>
+      <li><b>Sign in with ChatGPT on Mac.</b> One click runs the Codex sign-in and switches to your ChatGPT plan, with the usual disclosure first.</li>
+      <li><b>Consent before the first frame on Windows and Linux.</b> Nothing is captured or sent before you agree. The client names every service that gets your screen and asks once.</li>
+      <li><b>Push to talk always hears you.</b> When your speech-to-text has no key or is down, Freefall uses a speech model already on your computer.</li>
+    </ul>
+
     <h2 id="install">Install</h2>
     <p>You need macOS 14 or later on Apple silicon, the Command Line Tools and Python 3.11+ (or <a href="https://docs.astral.sh/uv/">uv</a>). Xcode is not needed.</p>
 <pre><code><span class="c"># 1. Command Line Tools, if you do not have them</span>
@@ -105,24 +122,25 @@ open app/build/ScreenKing.app</code></pre>
 
     <h2>Why ScreenKing</h2>
     <ul>
-      <li><b>Any model.</b> OpenAI, Anthropic, Google Gemini, OpenRouter, or a local model with Ollama or LM Studio. OpenAI Skydive works only with OpenAI's model.</li>
+      <li><b>Mac, Windows and Linux.</b> One open-source agent on all three; Windows and Linux are in preview. OpenAI Skydive launched for macOS only.</li>
+      <li><b>Any model, the best one by default.</b> OpenAI, Anthropic, Google Gemini, OpenRouter, your ChatGPT plan, or a local model with Ollama or LM Studio. On first launch it picks the best working model from its public benchmark. OpenAI Skydive works only with OpenAI's model.</li>
       <li><b>Free.</b> MIT licensed. You pay only your own model API usage, or nothing with a local model. Skydive needs a ChatGPT Pro plan ($100+ a month) or a Business Premium seat.</li>
+      <li><b>A voice you can interrupt.</b> Full-duplex Live voice (opt-in) stops when you talk over it, and "stop" stops the work.</li>
       <li><b>Background mode.</b> Acts inside an app without moving your mouse pointer, so you keep working.</li>
       <li><b>Safety checks in code.</b> A confirmation before sending messages, deleting, buying or paying is enforced on your Mac, not left to the model. Press Esc twice to stop everything.</li>
       <li><b>You know what it sends.</b> ScreenKing shows what it sends and to which model, you can limit capture to the one app you pick, and there is no telemetry. <a href="what-leaves-your-computer/">What leaves your computer</a>.</li>
       <li><b>Other agents can drive it.</b> An MCP server lets Claude Code, Codex and Cursor use it.</li>
-      <li><b>Tested.</b> Over 300 automated tests; dependencies pinned to exact versions.</li>
     </ul>
 
     <h2>Since launch</h2>
-    <p class="muted small">As of 15 Dec 2026.</p>
+    <p class="muted small">As of 17 Dec 2026.</p>
     <ul class="facts">
-      <li><b>1,200+ stars</b>on GitHub in its first day</li>
-      <li><b>190+ forks</b>in its first day</li>
-      <li><b>50+ pull requests</b>from the community</li>
-      <li><b>330,000+ views</b>on the launch post on X</li>
+      <li><b>24,000+ stars</b>on GitHub</li>
+      <li><b>4,300+ forks</b>on GitHub</li>
+      <li><b>About 200 changes</b>in v0.3.0, most from people testing 0.2.0</li>
+      <li><b>3 platforms</b>Mac, Windows and Linux</li>
     </ul>
-    <p>Freefall was built in about 30 minutes on launch night, using Skydive itself. It runs on macOS 14 or later on Apple silicon today; Windows and Linux are in preview (<a href="https://github.com/walidboulanouar/freefall/releases">releases</a>).</p>
+    <p>Freefall was built in about 30 minutes on the night OpenAI Skydive launched (14 Dec 2026), using Skydive itself. Three days later, v0.3.0 ships for Mac, Windows and Linux (<a href="https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0">release</a>).</p>
 
     <h2>Read next</h2>
     <ul class="links">
