@@ -112,6 +112,24 @@ import Testing
         }
     }
 
+    @Test func runningTaskIgnoresAllMouseEventsButEscTwiceStops() {
+        var a = InputArbiter()
+        a.ignoreMouseWhileBusy = true
+        let mouse: [ObservedInput] = [
+            .init(kind: .mouseMove, time: 1, x: 10, y: 10),
+            .init(kind: .mouseDown, time: 1.1, x: 10, y: 10),
+            .init(kind: .mouseDrag, time: 1.2, x: 100, y: 100),
+            .init(kind: .scroll, time: 1.3, x: 100, y: 100),
+            .init(kind: .mouseUp, time: 1.4, x: 100, y: 100),
+        ]
+        for event in mouse {
+            #expect(a.observe(event, agentBusy: true) == .ignore)
+        }
+        let esc = Keys.escapeKeyCode
+        #expect(a.observe(.init(kind: .keyDown, keyCode: esc, time: 2), agentBusy: true) == .ignore)
+        #expect(a.observe(.init(kind: .keyDown, keyCode: esc, time: 2.4), agentBusy: true) == .killAll)
+    }
+
     @Test func backgroundKeepsStandard() {
         for t in PointerTolerance.allCases {
             #expect(t.effective(for: .background) == .standard)

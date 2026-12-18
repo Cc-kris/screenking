@@ -124,8 +124,8 @@ struct SettingsView: View {
         Section(header: FormHeader("安全")) {
             Toggle(isOn: $state.confirmRisky) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ask before sending, deleting, paying or entering a password")
-                    Text("Off: Freefall asks only before quitting an app or closing a window or tab.").font(T.callout).foregroundStyle(P.ink2)
+                    Text("发送、删除、付款或输入密码前确认")
+                    Text("关闭后，只在退出应用或关闭窗口、标签页时确认。").font(T.callout).foregroundStyle(P.ink2)
                 }
             }
             Stepper(value: $state.countdown, in: 1...10) {
@@ -213,7 +213,11 @@ struct SettingsView: View {
     var models: some View {
         Form {
             brainSection
-            if state.provider != "Custom" {
+            if state.provider == "Custom" {
+                Section(header: FormHeader("自定义模型服务")) {
+                    CustomModelEditor(state: state)
+                }
+            } else {
             Section(header: FormHeader("API 密钥")) {
                 Picker("密钥", selection: $keyAccount) {
                     ForEach(BrainLaunch.providers.filter { $0.name == state.provider }.compactMap(\.keyAccount), id: \.self) {
@@ -255,7 +259,7 @@ struct SettingsView: View {
                     Text("隐私模式：单个应用").tag(CaptureMode.app)
                 }
                 if state.captureMode == .app {
-                    Picker("App to share", selection: $state.privateApp) {
+                    Picker("要共享的应用", selection: $state.privateApp) {
                         Text("选择应用").tag("")
                         ForEach(Self.appChoices(state.privateApp), id: \.self) { Text($0).tag($0) }
                     }
@@ -280,9 +284,9 @@ struct SettingsView: View {
             }
             memorySection
             appNotesSection
-            Section(header: FormHeader("Permissions")) {
+            Section(header: FormHeader("权限")) {
                 let granted = state.currentPermissions()
-                permissionRow("Screen Recording", granted.screenRecordingWorks) {
+                permissionRow("屏幕录制", granted.screenRecordingWorks) {
                     PermissionsModel.open("Privacy_ScreenCapture")
                 }
                 permissionRow(ControlPermission.name(), granted.accessibility) {
@@ -294,8 +298,8 @@ struct SettingsView: View {
                 if let stale = InputReadiness.staleGrantNote(granted) {
                     Text(stale).font(T.callout).foregroundStyle(P.ink2)
                 }
-                permissionRow("Microphone", mic.status == .authorized,
-                              button: mic.status == .notDetermined ? "Allow" : "Open") {
+                permissionRow("麦克风", mic.status == .authorized,
+                              button: mic.status == .notDetermined ? "允许" : "打开") {
                     Task { await mic.resolve { PermissionsModel.open("Privacy_Microphone") } }
                 }
                 .disabled(mic.requesting)
@@ -374,22 +378,22 @@ struct SettingsView: View {
                 Text("按住说话快捷键时麦克风会开启，本地实时模式或云端实时模式期间也会保持开启。如果选定的麦克风未连接，将改用系统默认麦克风。")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
-            Section(header: FormHeader("Speech to text")) {
+            Section(header: FormHeader("语音转文字")) {
                 Toggle(isOn: Binding(get: { state.voiceLocal }, set: { on in state.setVoiceLocal(on) })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Voice stays on this Mac")
+                        Text("语音仅在本机处理")
                         Text(state.speechModel.isEmpty
                              ? "使用本机 Whisper 服务（\(BrainLaunch.Voice.localURL)）转录。若要本地实时模式，请先下载并选择下方的本机模型。"
                              : "当前由 \(state.speechModel) 在本机识别，无需另设 Whisper 服务。可在菜单栏开启本地实时模式。识别文字仍会发送给所选模型。")
                             .font(T.callout).foregroundStyle(P.ink2)
                         if let m = LocalSpeechModel.named(state.speechModel) {
                             // The model wins over this switch, so off here does not mean Live can start.
-                            Text("\(m.name) is picked below, in Speech recognition. Live mode stays off while it is, even with this switch off.")
+                                Text("已在下方选择本机语音模型。使用本机模型时，云端实时模式会关闭。")
                                 .font(T.callout).foregroundStyle(P.ink2)
                         }
                     }
                 }
-                Picker("Language", selection: Binding(get: { state.voiceLanguage }, set: { code in
+                Picker("语言", selection: Binding(get: { state.voiceLanguage }, set: { code in
                     state.voiceLanguage = code
                     state.brainSettingsChanged()
                 })) {
@@ -564,9 +568,9 @@ struct SettingsView: View {
                     }
                 }
             }
-            Section(header: FormHeader("Something not working?")) {
+            Section(header: FormHeader("遇到问题？")) {
                 HStack {
-                    Button("Copy a report") { reportNote = state.pasteboard.write(state.diagnosticReport()) ? "Copied" : "Could not copy" }
+                    Button("复制报告") { reportNote = state.pasteboard.write(state.diagnosticReport()) ? "已复制" : "复制失败" }
                     if let reportNote { Text(reportNote).font(T.caption).foregroundStyle(P.ink2) }
                 }
                 Text(DiagnosticReport.contents).font(T.callout).foregroundStyle(P.ink2)

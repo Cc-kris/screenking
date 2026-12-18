@@ -270,6 +270,37 @@ class WireSink(Executor):
         self.stopping = lambda: False
         self.releasing = lambda: False
 
+    def sync_client_held(self, names):
+        """Synchronize a remote held-input report with the executor model.
+
+        Client reports spell mouse buttons as ``mouse_left`` and similar.
+        ``HeldState`` keeps buttons in ``button`` and reserves ``keys`` for
+        keyboard names.  Treating the wire name as a keyboard key caused
+        cleanup to look up ``KEY_CODES['mouse_left']`` and abort the task.
+        """
+        if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+            self.held.keys = []
+            self.held.button = None
+            return
+        buttons = []
+        keys = []
+        for raw in names:
+            name = raw.strip().lower()
+            if name.startswith("mouse_"):
+                button = name.removeprefix("mouse_")
+                if button in {"left", "right", "middle"}:
+                    buttons.append(button)
+                continue
+            # Windows and Linux report aliases such as ctrl, alt and win.
+            # Canonicalize them before release_all so an alias or an unknown
+            # stale entry can never become KEY_CODES['mouse_left'] (or another
+            # invalid key) during cleanup.
+            key = normalize_key(name)
+            if key is not None:
+                keys.append(key)
+        self.held.keys = keys
+        self.held.button = buttons[0] if buttons and buttons[0] in {"left", "right", "middle"} else None
+
     async def execute(self, cmd, frame):
         s = self.s
         if self.scripted and not s.scripted_ok(s.mode):
@@ -515,7 +546,7 @@ class SessionBrain(Brain):
         if self.refuses_long_type(cmd, timing, assessment):
             return  # too long for Windows Drive: no command id, the model splits it next turn
         if not s.local:
-            self.executor.held.keys = list(s.state.get("held", []))
+            self.executor.sync_client_held(s.state.get("held", []))
         s.serial += 1
         s.cmd_id = f"c_{s.serial:012d}"
         # Where the line will act, so the overlay can fly there while the gate

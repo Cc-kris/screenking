@@ -295,7 +295,7 @@ struct PopoverView: View {
                     Button("插入") { state.insertAnswer() }.buttonStyle(SecondaryButton())
                         .help("Types the answer into the field you were in, through the safety checks, in the current mode.")
                 } else {
-                    Button("Copy a report") { state.copyReport() }.buttonStyle(SecondaryButton())
+                    Button("复制报告") { state.copyReport() }.buttonStyle(SecondaryButton())
                         .help(DiagnosticReport.contents)
                 }
                 Spacer()

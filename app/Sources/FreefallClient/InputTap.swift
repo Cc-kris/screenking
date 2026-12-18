@@ -12,6 +12,11 @@ public final class UserInputTap {
     public var onEscape: (() -> Void)?
     /// Whether the session is planning or running a command the user can interrupt.
     public var agentBusy: () -> Bool = { false }
+    /// The app's task runner should not be interrupted by an accidental mouse
+    /// event. Two user Esc presses still go through the kill switch.
+    public var ignoreMouseWhileBusy = false {
+        didSet { arbiter.ignoreMouseWhileBusy = ignoreMouseWhileBusy }
+    }
     public private(set) var arbiter = InputArbiter()
     public private(set) var error: String?
     let clock: SessionClock

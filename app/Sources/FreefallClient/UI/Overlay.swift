@@ -92,6 +92,14 @@ struct OverlayRootView: View {
                     .position(local(r.point))
                     .allowsHitTesting(false)
             }
+            if model.visible && isMainDisplay {
+                if let reply = model.fixedReply {
+                    FixedReplyCard(text: reply)
+                        .frame(width: min(560, max(320, size.width - 48)), alignment: .center)
+                        .position(x: size.width / 2, y: max(110, size.height - 110))
+                        .allowsHitTesting(false)
+                }
+            }
             if model.visible && onThisScreen {
                 BuddyView(state: model.state, micLevel: model.micLevel, time: pose.time, breath: pose.breath,
                           burst: model.burstStart.map { pose.time - $0 })
@@ -124,6 +132,28 @@ struct OverlayRootView: View {
             model.pillRect = r.isNull ? nil : r.offsetBy(dx: origin.x, dy: origin.y)
         }
         .accessibilityHidden(model.confirm == nil)
+    }
+
+    private var isMainDisplay: Bool {
+        let main = Displays.main
+        return abs(main.x - origin.x) < 0.5 && abs(main.y - origin.y) < 0.5
+    }
+}
+
+/// A persistent, click-through answer panel at the bottom of the current
+/// display. It is replaced when the user sends the next request.
+private struct FixedReplyCard: View {
+    let text: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("ScreenKing 回答").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.Palette.ink2)
+            Text(text).font(.system(size: 14)).foregroundStyle(Theme.Palette.ink)
+                .lineLimit(5).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 11)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.Palette.ink.opacity(0.12), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
     }
 }
 

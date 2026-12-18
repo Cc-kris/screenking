@@ -165,7 +165,7 @@ public struct LabelPill: View {
                 .frame(width: 18, height: 18)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Stop task")
+        .accessibilityLabel("停止任务")
         }
         .padding(.leading, 10)
         .padding(.trailing, 4)
@@ -173,7 +173,7 @@ public struct LabelPill: View {
         .floatingSurface(Capsule(), material: .ultraThinMaterial)
         .fixedSize()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Freefall, \(text)")
+        .accessibilityLabel("ScreenKing，\(text)")
     }
 
     @ViewBuilder var labelText: some View {

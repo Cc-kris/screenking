@@ -19,7 +19,7 @@ from freefall.commands import parse_line
 from freefall.config import Config
 from freefall.decide.fake import FakeDecider
 from freefall.safety.gate import SafetyGate
-from freefall.server.dispatch import WireGate
+from freefall.server.dispatch import WireGate, WireSink
 from freefall.server.session import Session
 
 MAC_SPLITS = [
@@ -162,6 +162,21 @@ def test_a_reported_mouse_button_makes_release_all_a_checked_release():
         s.state["held"] = ["mouse_left"]
         g = WireGate(s, FakeDecider({"risk": 0}))
         assert g.mouse_held() and g.needs_risk_check(parse_line("release all"))
+    finally:
+        s.tasks.close()
+
+
+def test_client_held_aliases_and_mouse_buttons_are_safe_to_release():
+    """Wire state uses platform aliases and mouse_left names. The executor
+    must canonicalize them before its release path looks up key codes."""
+    s = Session(Config(decider="fake"))
+    try:
+        sink = WireSink(s, scripted=True)
+        sink.sync_client_held(["ctrl", "alt", "mouse_left", "stale-key"])
+        assert sink.held.keys == ["control", "option"]
+        assert sink.held.button == "left"
+        released = sink.release_all()
+        assert [event.kind for event in released] == ["mouse_up", "key_up", "key_up"]
     finally:
         s.tasks.close()
 

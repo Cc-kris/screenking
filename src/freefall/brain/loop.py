@@ -162,6 +162,9 @@ def sends_keys(cmd: Command) -> bool:
 
 @dataclass
 class BrainConfig:
+    # Library callers get a bounded default. The application and CLI pass 0
+    # explicitly for normal user tasks, which means no fixed turn quota. The
+    # time limit, repeat detector and explicit Esc kill switch remain active.
     max_turns: int = 6
     max_seconds: float = 120.0
     max_tokens: int = 600
@@ -2323,7 +2326,10 @@ class Brain:
         turn = 0
         reread = False  # this turn was already planned again after an unreadable reply (#1060)
         blip_retried = False  # this turn was already planned again after a model blip
-        while turn < self.cfg.max_turns:
+        # max_turns == 0 means continue until the task reaches a terminal
+        # state, is stopped, times out, or the repeat detector reports a
+        # stuck plan.  A positive value is an explicit caller supplied cap.
+        while self.cfg.max_turns <= 0 or turn < self.cfg.max_turns:
             if self.killswitch.stopped:
                 result.status = "stopped"
                 result.summary = self.killswitch.reason or "stopped"
@@ -2476,7 +2482,7 @@ class Brain:
                     )
                     if self._after_repeat(changes0, result):
                         break
-                    if turn < self.cfg.max_turns:
+                    if self.cfg.max_turns <= 0 or turn < self.cfg.max_turns:
                         self._done_summary = None
                         continue
                     result.status, result.summary = "unverified", summary
@@ -2499,7 +2505,7 @@ class Brain:
                     # attempt before a retry, including a skipped last turn.
                     if not self.cfg.dry_run and self._after_repeat(changes0, result):
                         break
-                    if not self.cfg.dry_run and turn < self.cfg.max_turns:
+                    if not self.cfg.dry_run and (self.cfg.max_turns <= 0 or turn < self.cfg.max_turns):
                         self.print(f"not done yet: step_done p={p:.2f} < {self.cfg.done_threshold}, continuing")
                         self.feedback.append(
                             f"Verifier thinks the task is not done yet (p={p:.2f}). Check the screen and continue."

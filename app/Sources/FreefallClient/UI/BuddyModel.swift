@@ -94,6 +94,9 @@ public final class BuddyModel: ObservableObject {
     @Published public var labelText: String = ""
     @Published public private(set) var pose = Pose()
     @Published public var bubble: Bubble?
+    /// The latest written reply stays in a fixed screen position until the
+    /// next user input. This is separate from the short buddy bubble.
+    @Published public var fixedReply: String?
     @Published public var confirm: Confirm?
     @Published public var micLevel: Double = 0
     @Published public var ink: [Ink] = []
@@ -155,8 +158,13 @@ public final class BuddyModel: ObservableObject {
     /// A few plain words on the pill: 40 characters at most, never cut mid-word.
     public func showError(_ text: String) { set(state: .error, text: CompanionNotice.fit(text)) }
 
-    public func say(_ text: String) { bubble = Bubble(text: text, style: .say, start: Self.now) }
+    public func say(_ text: String) {
+        bubble = Bubble(text: text, style: .say, start: Self.now)
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !value.isEmpty { fixedReply = value }
+    }
     public func transcript(_ text: String) { bubble = Bubble(text: text, style: .transcript, start: Self.now) }
+    public func clearReply() { fixedReply = nil }
 
     /// Who answered the confirmation pill; logged with every approval.
     public enum ConfirmSource: String, Sendable {

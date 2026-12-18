@@ -81,8 +81,9 @@ public struct ObservedInput: Equatable, Sendable {
 ///
 /// - Agent-tagged events are ignored.
 /// - Esc twice within 1 s: `.killAll` (NACK scope "escape").
-/// - Any other user key or mouse button/scroll while commands are in flight:
-///   `.interrupt` (NACK scope "user-input").
+/// - Keyboard input can still take over a running task. Mouse movement and
+///   mouse buttons are ignored while a task is running so an accidental trackpad
+///   touch cannot interrupt or create a fake held-button state.
 /// - A `flagsChanged` event whose modifier state equals the last known one
 ///   changes nothing and is ignored. Keyboard remappers such as
 ///   Karabiner-Elements post such untagged events when the frontmost app
@@ -102,6 +103,10 @@ public struct InputArbiter: Sendable {
     /// window to the newest one before motion counts; 0 = any distance.
     /// Without locations on the events the count alone decides.
     public var minTravel = 0.0
+    /// ScreenKing keeps a running task independent of incidental pointer
+    /// movement and clicks. Keyboard input and the explicit Esc stop remain
+    /// available. Tests and other clients can retain the older takeover rule.
+    public var ignoreMouseWhileBusy = false
     private var moves: [(time: Double, x: Double?, y: Double?)] = []
     public private(set) var lastUserInput: Double?
     /// Modifier state from the last untagged `flagsChanged` event that
@@ -133,10 +138,20 @@ public struct InputArbiter: Sendable {
         if e.kind == .keyDown, e.keyCode == Keys.escapeKeyCode {
             lastUserInput = e.time
             if killSwitch.onEscape(at: e.time) { return .killAll }
-            return agentBusy ? .interrupt : .ignore
+            // One Esc arms the explicit stop gesture. Only the second Esc
+            // inside the kill window stops a running task.
+            return .ignore
         }
         lastUserInput = e.time
         guard agentBusy else { return .ignore }
+        if ignoreMouseWhileBusy {
+            switch e.kind {
+            case .mouseDown, .mouseUp, .mouseMove, .mouseDrag, .scroll:
+                return .ignore
+            default:
+                break
+            }
+        }
         switch e.kind {
         case .keyDown, .mouseDown, .scroll, .mouseDrag, .flagsChanged:
             return .interrupt

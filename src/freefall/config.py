@@ -176,11 +176,11 @@ def check_base_url(vendor: str, url: str) -> None:
         )
 
 
-# Turn limits when the user has not set max_turns. Drive tasks often need
-# more than six turns: 4 of 14 real Drive runs stopped at 6 before finishing.
-# The repeat detector and Esc twice still stop a run that goes nowhere.
-DEFAULT_MAX_TURNS = 6
-DRIVE_MAX_TURNS = 10
+# A task has no implicit turn quota. The repeat detector, max_seconds timeout,
+# and the two-Esc kill switch still stop a run that goes nowhere. A positive
+# max_turns remains available as an explicit limit for scripted runs and tests.
+DEFAULT_MAX_TURNS = 0
+DRIVE_MAX_TURNS = 0
 
 
 @dataclass
@@ -200,9 +200,8 @@ class Config:
     exclude_bundle_ids: list[str] = field(default_factory=list)
 
     # brain
-    # 0: the mode's default, DRIVE_MAX_TURNS in Drive (and a live terminal
-    # run), DEFAULT_MAX_TURNS otherwise. Any other value, from the config
-    # file, FREEFALL_MAX_TURNS or --max-turns, is used in every mode.
+    # 0: no fixed turn limit. A positive value from the config file,
+    # FREEFALL_MAX_TURNS or --max-turns is used in every mode.
     max_turns: int = 0
     max_seconds: float = 120.0
     max_tokens: int = 600
@@ -352,12 +351,8 @@ class Config:
         envs.insert(0, env_name)
 
     def turns_for(self, mode: str) -> int:
-        """The turn limit for a run in `mode` (dry-run, background, drive,
-        guide). The user's own max_turns wins; otherwise Drive gets more
-        turns than the other modes."""
-        if self.max_turns > 0:
-            return self.max_turns
-        return DRIVE_MAX_TURNS if mode == "drive" else DEFAULT_MAX_TURNS
+        """Return the explicit turn limit, or zero for no fixed limit."""
+        return self.max_turns if self.max_turns > 0 else 0
 
     def public_dict(self) -> dict[str, Any]:
         """Config for logs. Contains env var names only, never values."""

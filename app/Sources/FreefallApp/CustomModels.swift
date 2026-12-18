@@ -77,6 +77,11 @@ extension AppState {
         custom = profile
         provider = "Custom"
         model = profile.main
+        // Keep the model-page selection and the actual launch specification in
+        // lockstep.  This is also what makes the setting survive a restart
+        // after the official 0.3 merge.
+        defaults.set("Custom", forKey: "provider")
+        defaults.set(profile.main, forKey: "model")
         endContinuous()
         if session == nil && !brain.running && onboarded { connect() } else { applyBrainSettings() }
         return nil
