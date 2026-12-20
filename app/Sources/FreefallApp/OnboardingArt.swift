@@ -171,7 +171,7 @@ struct PracticeStage: View {
                     ForEach([0xFF5F57, 0xFEBC2E, 0x28C840] as [UInt32], id: \.self) {
                         Circle().fill(Color(nsColor: NSColor(hex: $0))).frame(width: 9, height: 9)
                     }
-                    Text("Practice: Directory").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk).padding(.leading, 8)
+                    Text("练习：通讯录").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk).padding(.leading, 8)
                 }
                 HStack(spacing: 8) {
                     HStack(spacing: 6) {
@@ -184,7 +184,7 @@ struct PracticeStage: View {
                     .background(RoundedRectangle(cornerRadius: 7).fill(paper))
                     .overlay(RoundedRectangle(cornerRadius: 7).stroke(phase == .clickField || phase == .typing ? orange : paperLine,
                                                                       lineWidth: phase == .clickField || phase == .typing ? 2 : 1))
-                    Text("Search").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk)
+                    Text("搜索").font(.system(size: 13, weight: .semibold)).foregroundStyle(paperInk)
                         .frame(width: 76, height: 28)
                         .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: NSColor(hex: 0xEEF0F3))))
                         .overlay(RoundedRectangle(cornerRadius: 7).stroke(phase == .pressSearch ? orange : paperLine,

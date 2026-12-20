@@ -21,6 +21,19 @@ public final class DrawingStore: ObservableObject {
 
     public var items: [DrawItem] { board.items }
 
+    /// Keep unanchored replies in the fixed reply card. A planner may emit an
+    /// answer drawing and a say line in the same turn, so remove the duplicate
+    /// pointer anchored card before showing the ordinary reply.
+    public func clearAnswerCards() {
+        let answers = board.items.filter {
+            $0.spec.shape == .answer && $0.spec.nums.isEmpty && !$0.onElement
+        }
+        guard !answers.isEmpty else { return }
+        answers.forEach { forget($0.id) }
+        for answer in answers { board.erase(id: answer.id) }
+        now = BuddyModel.now
+    }
+
     /// Add a drawing. Throws `draw_limit` (too many kept or on screen) or `draw_paused`.
     public func add(_ item: DrawItem, element: AXNode? = nil) throws {
         if paused { throw DrawError.limit("draw_paused: the user turned drawing off") }

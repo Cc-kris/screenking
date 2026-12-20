@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import FreefallCore
 
 /// The Drop: a circle (r 9, centre 16,16 in a 28 pt box) with a tangent point
 /// at (3, 3), which is the hotspot.
@@ -177,7 +178,7 @@ public struct LabelPill: View {
     }
 
     @ViewBuilder var labelText: some View {
-        let t = Text(text).font(Theme.Typography.label).foregroundStyle(Theme.Palette.ink)
+        let t = Text(zh(text)).font(Theme.Typography.label).foregroundStyle(Theme.Palette.ink)
         if state == .thinking && !Theme.Motion.reduce {
             let phase = time.truncatingRemainder(dividingBy: 1.1) / 1.1
             t.overlay(
@@ -241,7 +242,7 @@ public struct ConfirmPill: View {
         .floatingSurface(Capsule(), material: .ultraThinMaterial)
         .fixedSize()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Freefall 将在 \(secs) 秒后执行\(summary)")
+        .accessibilityLabel("ScreenKing 将在 \(secs) 秒后执行\(summary)")
         .accessibilityAction(named: "Cancel", onCancel)
         .accessibilityAction(named: "Do it now") { onApprove(.accessibility) }
     }

@@ -11,7 +11,7 @@ struct ShareConsent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(state.disclosureText)
+            Text(zh(state.disclosureText))
                 .font(T.body).foregroundStyle(P.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -32,7 +32,7 @@ struct ShareConsent: View {
                 .padding(.bottom, 6)
                 Text(state.sendingText).font(T.callout).foregroundStyle(P.ink2).padding(.bottom, 12)
             } else {
-                Text(Disclosure.privateModeHint).font(T.callout).foregroundStyle(P.ink2).padding(.bottom, 12)
+            Text(zh(Disclosure.privateModeHint)).font(T.callout).foregroundStyle(P.ink2).padding(.bottom, 12)
             }
             HStack(spacing: 10) {
                 Button("我知道了") {

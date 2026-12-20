@@ -32,9 +32,7 @@ import Testing
         s.handle(Envelope(type: EventType.labelUpdated, ts: 0, data: ["label": "Thinking"]))
         #expect(s.acceptsTakeover)
         #expect(tap.handle(ObservedInput(kind: .keyDown, userData: Freefall.eventTag, time: 0)) == .ignore)
-        for i in 0..<8 {
-            tap.handle(ObservedInput(kind: .mouseMove, time: 0.01 * Double(i), x: 12 * Double(i), y: 0))
-        }
+        tap.handle(ObservedInput(kind: .keyDown, keyCode: 0, time: 0.01))
         #expect(!s.acceptsTakeover && s.connection.sentEvents == 1)
         s.handle(Envelope(type: EventType.labelUpdated, ts: 1, data: ["label": "Working"]))
         s.handle(Envelope(type: EventType.commands, ts: 1,

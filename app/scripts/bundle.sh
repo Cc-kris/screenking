@@ -28,7 +28,7 @@ cd "$(dirname "$0")/.."
 
 CONFIG="${FREEFALL_CONFIG:-release}"
 SIGN_ID="${FREEFALL_SIGN_ID:-}"
-OUT="build"
+OUT="${FREEFALL_BUNDLE_OUT:-build}"
 # A secure timestamp needs a certificate Apple's timestamp server accepts; a local one has none.
 TIMESTAMP="--timestamp"
 SIGN_KC=""
@@ -114,10 +114,12 @@ make_app() {
   if [ -n "$icon" ]; then
     cp "$icon" "$app/Contents/Resources/$(basename "$icon")"
   fi
-  if [ "$name" = Freefall ]; then
+  if [ "$name" = ScreenKing ]; then
     # The benchmark's model picks (best overall, best value, best local per
     # provider), read by the app for its defaults and the Models page.
     cp ../src/freefall/model_picks.json "$app/Contents/Resources/model_picks.json"
+    # Bundle translations or SwiftUI silently falls back to English.
+    cp -R Resources/zh-Hans.lproj "$app/Contents/Resources/zh-Hans.lproj"
   fi
   printf 'APPL????' > "$app/Contents/PkgInfo"
   if [ -n "$SIGN_ID" ]; then

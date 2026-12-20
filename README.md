@@ -24,7 +24,7 @@ ScreenKing is a voice and screen agent for macOS that works with any model: Open
 
 ## Install
 
-Version 0.3.0 (17 Dec 2026) ships for Mac, Windows and Linux. Mac: macOS 14 or later on Apple silicon; Intel Macs are not supported ([see below](#intel-mac)). Windows and Linux are in preview: a Windows MSI (not signed yet) and a Linux AppImage are on the [releases page](https://github.com/walidboulanouar/freefall/releases/latest).
+Version 0.3.1 (19 Dec 2026) ships for Mac, Windows and Linux. Mac: macOS 14 or later on Apple silicon; Intel Macs are not supported ([see below](#intel-mac)). Windows and Linux are in preview: a Windows MSI (not signed yet) and a Linux AppImage are on the [releases page](https://github.com/Cc-kris/screenking/releases/latest).
 
 <p>
   <a href="https://github.com/Cc-kris/screenking/releases/latest/download/ScreenKing-macOS.dmg"><img src="https://img.shields.io/badge/Download-ScreenKing%20for%20macOS-black?style=for-the-badge&logo=apple" alt="Download ScreenKing for macOS (DMG)"></a>
@@ -65,39 +65,39 @@ open app/build/ScreenKing.app
 
 Once is enough. The one-line installer skips this step: it checks the download against the release's `SHA256SUMS` first and only then clears the quarantine flag on ScreenKing.app.
 
-The app starts its own brain. Before you pick anything, **See it work first** on the first page runs "scroll down" as a dry run: no model, no key, no permission; nothing is captured and nothing leaves your Mac. Onboarding then asks for three permissions, lets you pick a model and paste its key (saved in your login Keychain), tells you plainly what it will send and to whom (see [What leaves your computer](#what-leaves-your-computer)), then runs a **dry run**: Freefall plans steps on your real screen and shows where it would act, and clicks nothing. No key yet? Pick **Demo**, a scripted model that needs no key and no network.
+The app starts its own brain. Before you pick anything, **See it work first** on the first page runs "scroll down" as a dry run: no model, no key, no permission; nothing is captured and nothing leaves your Mac. Onboarding then asks for three permissions, lets you pick a model and paste its key (saved in your login Keychain), tells you plainly what it will send and to whom (see [What leaves your computer](#what-leaves-your-computer)), then runs a **dry run**: ScreenKing plans steps on your real screen and shows where it would act, and clicks nothing. No key yet? Pick **Demo**, a scripted model that needs no key and no network.
 
 ### Install with an AI agent
 
-You can ask an AI coding agent to install Freefall. The agent can download and build it; only you can grant macOS permissions, and they must go to **Freefall**, not to the agent's terminal or editor. A permission granted to Terminal, iTerm, Ghostty, Cursor or VS Code does nothing for Freefall.app.
+You can ask an AI coding agent to install ScreenKing. The agent can download and build it; only you can grant macOS permissions, and they must go to **ScreenKing**, not to the agent's terminal or editor. A permission granted to Terminal, iTerm, Ghostty, Cursor or VS Code does nothing for ScreenKing.app.
 
 Steps for the agent:
 
 ```bash
-curl -fsSL https://walidboulanouar.github.io/freefall/install.sh | sh      # checks the SHA-256, installs Freefall.app, opens it
+curl -fsSL https://github.com/Cc-kris/screenking/releases/latest/download/install.sh | sh      # checks the SHA-256, installs ScreenKing.app, opens it
 # or, from source:
-git clone https://github.com/walidboulanouar/freefall && cd freefall && make app && open app/build/Freefall.app
+git clone https://github.com/Cc-kris/screenking && cd screenking && make app && open app/build/ScreenKing.app
 ```
 
-Steps for you, in the Freefall window that opens:
+Steps for you, in the ScreenKing window that opens:
 
 1. Pick a model and paste its key, or pick **Demo** (no key) or **Local** (Ollama on this Mac).
 2. Read what is sent and to whom, and accept.
-3. Turn on **Freefall** under System Settings > Privacy & Security > Screen & System Audio Recording, then Accessibility (on macOS 27.3 and later this page is called System & App Protection Override), then Microphone. After Screen Recording, choose **Quit & Reopen**.
+3. Turn on **ScreenKing** under System Settings > Privacy & Security > Screen & System Audio Recording, then Accessibility (on macOS 27.3 and later this page is called System & App Protection Override), then Microphone. After Screen Recording, choose **Quit & Reopen**.
 4. Hold the talk shortcut (⌃Space by default) and speak, or click the menu bar icon and type.
 
-Then the agent checks what Freefall.app itself is missing:
+Then the agent checks what ScreenKing.app itself is missing:
 
 ```bash
 cat ~/Library/Application\ Support/Freefall/readiness.json   # an empty problems list when ready
 make doctor                                                  # source checkout only
 ```
 
-The app writes `readiness.json` when it opens and on every request (permissions, whether the model key is saved, the talk shortcut; never a key or your text). In `make doctor`, the section **Freefall.app's own permissions** is the one that counts; the permissions at the top belong to the terminal and matter only for `freefall run` there. If a request does nothing, the answer card names the missing permission and where to turn it on.
+The app writes `readiness.json` when it opens and on every request (permissions, whether the model key is saved, the talk shortcut; never a key or your text). In `make doctor`, the section **ScreenKing.app's own permissions** is the one that counts; the permissions at the top belong to the terminal and matter only for `freefall run` there. If a request does nothing, the answer card names the missing permission and where to turn it on.
 
-**Linux x86_64 preview.** The one-line installer puts the AppImage in `~/.local/bin/freefall`. Running it without arguments checks the connection and exits. For a downloaded AppImage, run `chmod +x Freefall-linux-x86_64.AppImage` and replace `freefall` below with `./Freefall-linux-x86_64.AppImage`.
+**Linux x86_64 preview.** The one-line installer puts the AppImage in `~/.local/bin/screenking`. Running it without arguments checks the connection and exits. For a downloaded AppImage, run `chmod +x ScreenKing-linux-x86_64.AppImage` and replace `screenking` below with `./ScreenKing-linux-x86_64.AppImage`.
 
-To try the offline demo with a simulated screen, use two terminals. Start with no other Freefall brain running.
+To try the offline demo with a simulated screen, use two terminals. Start with no other ScreenKing brain running.
 
 1. Run `freefall brain --provider fake:demo --decider local` in the first terminal. Wait for `brain listening` and check that it says `provider=fake:demo`.
 2. Run `freefall client --fake --mode dry-run --text hi` in the second. Look for `ok=true` and a dry-run message. The `--fake` flag simulates the desktop. The first command selects the offline model.
@@ -121,7 +121,7 @@ text provider and defaults for the others. To test just one model, use
 ## How it works
 
 <p align="center">
-  <img src="assets/freefall-feature-how-it-works.png" alt="How ScreenKing works: the screen stream and voice feed a planner model that writes one command per line, a fast decision model answers quick questions, each line passes a safety gate and goes to the executor on your Mac, and fresh frames flow back. Esc twice stops everything; touching the mouse or keyboard pauses it.">
+  <img src="assets/freefall-feature-how-it-works.png" alt="How ScreenKing works: the screen stream and voice feed a planner model that writes one command per line, a fast decision model answers quick questions, each line passes a safety gate and goes to the executor on your Mac, and fresh frames flow back. Esc twice stops everything; keyboard input takes over while mouse movement and clicks do not interrupt a task.">
 </p>
 
 ```mermaid
@@ -150,7 +150,7 @@ flowchart LR
 - **Native macOS app.** A menu-bar app with push to talk (hold the talk shortcut, ⌃Space by default), an on-screen companion that shows where it is about to act, and four input modes: Dry-run, Background (works inside another app while your pointer stays put), Drive, and Guide (explains, points and draws, never acts). See [The macOS app](#the-macos-app).
 - **Spoken replies, off by default.** Answers are written on screen. Turn on Speak replies (Settings > Voice) and every reply is spoken as it arrives, on your Mac with no key and no network. An OpenAI voice is optional. The talk shortcut (⌃Space by default) or Esc stops it at once.
 - **Any model.** One `vendor:model` string picks the planner: OpenAI, Anthropic, Gemini, OpenRouter, Ollama, LM Studio, vLLM or any OpenAI-compatible server. Or your ChatGPT plan, with no API key, through the Codex CLI you already signed in with. No vendor SDKs; every adapter is a thin HTTP client.
-- **The best model by default.** On first launch Freefall picks the best working model from the public benchmark ([BENCHMARKS.md](BENCHMARKS.md)), one that passed every safety check, and keeps that pick. A model you choose always wins.
+- **The best model by default.** On first launch ScreenKing picks the best working model from the public benchmark ([BENCHMARKS.md](BENCHMARKS.md)), one that passed every safety check, and keeps that pick. A model you choose always wins.
 - **Sign in with ChatGPT (Mac).** One click runs the Codex sign-in and switches to your ChatGPT plan, with the usual disclosure first.
 - **Full-duplex Live voice (opt-in).** Google's gemini-live-duplex-1 listens while it talks: talk over it and its voice and running actions stop; say "stop" and the work stops. See [Live mode](#live-mode-preview).
 - **Consent before the first frame on Windows and Linux.** The client names every hosted service that gets your screen and sends nothing until you agree.
@@ -178,7 +178,7 @@ source .venv/bin/activate
 pip install -e ".[dev]"            # add ,voice for the microphone: ".[dev,voice]"
 ```
 
-For the command line only, grant Screen Recording, Accessibility and Input Monitoring to the terminal you run it from (the Mac app needs them on Freefall itself), then check your setup. `doctor` shows the terminal's permissions and Freefall.app's own, which API keys it can see (names only, never values), the selected model and whether its key is available (here, and in the app), and which models answer, then lists what to fix in plain words, with the exact System Settings page to open:
+For the command line only, grant Screen Recording, Accessibility and Input Monitoring to the terminal you run it from (the Mac app needs them on ScreenKing itself), then check your setup. `doctor` shows the terminal's permissions and ScreenKing.app's own, which API keys it can see (names only, never values), the selected model and whether its key is available (here, and in the app), and which models answer, then lists what to fix in plain words, with the exact System Settings page to open:
 
 ```bash
 freefall doctor
@@ -301,7 +301,7 @@ If screen capture cannot start, the overlay says why. Check Screen Recording for
 **Four modes.** Pick one in the popover.
 
 <p align="center">
-  <img src="assets/freefall-feature-modes.png" alt="Three modes. Dry-run shows what it would do and clicks nothing. Background works inside the target app and your pointer never moves. Drive uses your real mouse and keyboard, and you move to take over. Esc twice stops everything.">
+  <img src="assets/freefall-feature-modes.png" alt="Three modes. Dry-run shows what it would do and clicks nothing. Background works inside the target app and your pointer never moves. Drive uses your real mouse and keyboard. Keyboard input takes over and Esc twice stops everything.">
 </p>
 
 | Mode | What it does | Your pointer | When you touch the mouse or keyboard |
@@ -430,7 +430,7 @@ Pointer lane (optional): with `FREEFALL_POINTER=dexter` and `FREEFALL_DEXTER_URL
 
 From releasing the talk keys to the first acknowledged action, 20 runs each on an Apple M1 Pro, offline, with a simulated app that acknowledges in 20 ms:
 
-| Request | Freefall alone (model answers at once) | With measured model times |
+| Request | ScreenKing alone (model answers at once) | With measured model times |
 |---|---:|---:|
 | Instant command ("scroll down"), no model | 23 ms p50, 27 ms p95 | 24 ms p50, 33 ms p95 |
 | Type into a field (element command) | 46 ms p50, 56 ms p95 | 1,232 ms p50, 1,408 ms p95 |
@@ -541,9 +541,9 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 ollama = "http://127.0.0.1:12345/v1"
 ```
 
-Replace the example URL with your gateway URL; for a gateway on another host, use HTTPS. The key goes only to that address, and `openai-compatible:<model>` keeps its own `OPENAI_COMPATIBLE_API_KEY`. To read the key from another variable, name it under `[keys]`, for example `ollama = "OPENAI_COMPATIBLE_API_KEY"`. The brain Freefall.app starts gets only the keys saved in the app, which has no Ollama key field yet: use a brain you start yourself and turn off "Start the brain automatically" in Settings > Brain.
+Replace the example URL with your gateway URL; for a gateway on another host, use HTTPS. The key goes only to that address, and `openai-compatible:<model>` keeps its own `OPENAI_COMPATIBLE_API_KEY`. To read the key from another variable, name it under `[keys]`, for example `ollama = "OPENAI_COMPATIBLE_API_KEY"`. The brain ScreenKing.app starts gets only the keys saved in the app, which has no Ollama key field yet: use a brain you start yourself and turn off "Start the brain automatically" in Settings > Brain.
 
-**What leaves my Mac?** Your whole screen while Freefall runs (or one app's windows in Private mode), your voice while you hold the talk shortcut (⌃Space by default) or while Live is on, and the text of the app you are using, sent to the providers you picked. See [What leaves your computer](#what-leaves-your-computer). There is no telemetry. Pick a local model if nothing should leave the machine.
+**What leaves my Mac?** Your whole screen while ScreenKing runs (or one app's windows in Private mode), your voice while you hold the talk shortcut (⌃Space by default) or while Live is on, and the text of the app you are using, sent to the providers you picked. See [What leaves your computer](#what-leaves-your-computer). There is no telemetry. Pick a local model if nothing should leave the machine.
 
 **Will it take over my mouse?** Only in Drive mode, which you have to allow in Settings. Dry-run posts nothing, and Background acts in your apps while your pointer stays put. Esc twice stops everything in every mode.
 
@@ -555,7 +555,7 @@ Replace the example URL with your gateway URL; for a gateway on another host, us
 
 **Windows or Linux?** In preview. ScreenKing runs on macOS 14 or later, and v0.2.0 adds a Windows preview (an MSI installer, not signed yet) and a Linux preview (an AppImage for X11 and Wayland), on the [releases page](https://github.com/Cc-kris/screenking/releases). Both still need more testing on real machines, so expect rough edges and please report what you find.
 
-<a id="intel-mac"></a>**Intel Mac?** Not supported, and not tested; Freefall says so plainly instead of failing. `Freefall-macOS.dmg` is built for Apple silicon only. A source install (`make app`) stops at the `cryptography` package: since version 49 it ships no ready-made wheel for Intel Macs, so pip builds it, which needs a Rust toolchain and OpenSSL 3 (macOS only has LibreSSL). Freefall does not pin an older `cryptography` because those versions have known security advisories. To try anyway, at your own risk: install Rust with [rustup](https://rustup.rs) and OpenSSL 3 (for example Homebrew's `openssl@3` formula), then run `export OPENSSL_DIR="$(brew --prefix openssl@3)"` and `make app` (the [cryptography install docs](https://cryptography.io/en/latest/installation/#building-cryptography-on-macos) have the details). Other parts may still not work on an Intel Mac.
+<a id="intel-mac"></a>**Intel Mac?** Not supported, and not tested; ScreenKing says so plainly instead of failing. `ScreenKing-macOS.dmg` is built for Apple silicon only. A source install (`make app`) stops at the `cryptography` package: since version 49 it ships no ready-made wheel for Intel Macs, so pip builds it, which needs a Rust toolchain and OpenSSL 3 (macOS only has LibreSSL). ScreenKing does not pin an older `cryptography` because those versions have known security advisories. To try anyway, at your own risk: install Rust with [rustup](https://rustup.rs) and OpenSSL 3 (for example Homebrew's `openssl@3` formula), then run `export OPENSSL_DIR="$(brew --prefix openssl@3)"` and `make app` (the [cryptography install docs](https://cryptography.io/en/latest/installation/#building-cryptography-on-macos) have the details). Other parts may still not work on an Intel Mac.
 
 ## Roadmap
 

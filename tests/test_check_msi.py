@@ -38,7 +38,7 @@ def good() -> dict:
             d("TARGETDIR", "", "SourceDir"),
             d("ProgramFiles64Folder", "TARGETDIR", "PFiles64"),
             d("ProgramMenuFolder", "TARGETDIR", "."),
-            d("INSTALLFOLDER", "ProgramFiles64Folder", "Freefall"),
+            d("INSTALLFOLDER", "ProgramFiles64Folder", "ScreenKing"),
             d(BIN, "INSTALLFOLDER", "bin"),
             d(BRAIN, "INSTALLFOLDER", "brain"),
             d(PY, BRAIN, "pyth~1|python"),
@@ -54,16 +54,17 @@ def good() -> dict:
             f("fBinBrain", "cBinBrain", "ijkl.cmd|freefall-brain.cmd"),
             f("fExe", "cExe", "mnop.exe|freefall-windows.exe"),
             f("fPy", "cPy", "python.exe"),
+            f("fSettings", "cLaunch", "KINGSCRN.exe|ScreenKing.exe"),
         ],
         "Shortcut": [
             {
-                "Shortcut": "FreefallStart",
+                "Shortcut": "ScreenKingStart",
                 "Directory_": "ProgramMenuFolder",
-                "Name": "Freefall",
-                "Target": "[INSTALLFOLDER]freefall.cmd",
+                "Name": "ScreenKing",
+                "Target": "[INSTALLFOLDER]ScreenKing.exe",
             }
         ],
-        "Environment": [{"Environment": "FreefallPath", "Name": "=-*PATH", "Value": "[~];[INSTALLFOLDER]bin"}],
+        "Environment": [{"Environment": "ScreenKingPath", "Name": "=-*PATH", "Value": "[~];[INSTALLFOLDER]bin"}],
         "Dialog": [{"Dialog": n} for n in ("WelcomeEulaDlg", "ProgressDlg", "ExitDialog", "FatalError")],
         "InstallUISequence": [{"Action": n} for n in ("CostFinalize", "WelcomeEulaDlg", "ProgressDlg", "ExitDialog")],
         "CustomAction": [
@@ -71,7 +72,7 @@ def good() -> dict:
                 "Action": "SetWIXUI_EXITDIALOGOPTIONALTEXT",
                 "Type": "51",
                 "Source": "WIXUI_EXITDIALOGOPTIONALTEXT",
-                "Target": "Freefall is installed in [INSTALLFOLDER]. Start it from the Start menu: Freefall.",
+                "Target": "ScreenKing is installed in [INSTALLFOLDER]. Start it from the Start menu: ScreenKing.",
             }
         ],
         "Property": [{"Property": "UpgradeCode", "Value": "{8CE23E8A-4ACA-422D-93C7-FC73103F1D20}"}],
@@ -133,7 +134,7 @@ def test_each_missing_piece_fails(change, needle):
 
 def test_a_shortcut_to_the_file_key_and_a_dot_folder_pass():
     t = good()
-    t["Shortcut"][0]["Target"] = "[#fLaunch]"
+    t["Shortcut"][0]["Target"] = "[#fSettings]"
     # "." adds no folder; "target:source" keeps the target.
     t["Directory"].append({"Directory": "dSame", "Directory_Parent": "INSTALLFOLDER", "DefaultDir": ".:src"})
     t["Component"][0]["Directory_"] = "dSame"

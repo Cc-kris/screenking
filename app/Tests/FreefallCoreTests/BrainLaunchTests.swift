@@ -69,7 +69,7 @@ import Testing
 
     @Test func externalBrainNoteSaysKeysStayInTheApp() {
         let n = BrainLaunch.externalBrainNote(brainURL: "ws://127.0.0.1:8765/v1/session", provider: "OpenRouter", keySaved: true)
-        #expect(n.contains("already running") && n.contains("started outside the app") && n.contains("OPENROUTER_API_KEY"))
+        #expect(n.contains("正在使用") && n.contains("本应用外部启动") && n.contains("OPENROUTER_API_KEY"))
         #expect(!BrainLaunch.externalBrainNote(brainURL: "u", provider: "OpenRouter", keySaved: false).contains("outside the app"))
         #expect(!BrainLaunch.externalBrainNote(brainURL: "u", provider: "Demo", keySaved: true).contains("key"))
     }
@@ -155,9 +155,9 @@ import Testing
 
     @Test func aDamagedBundledBrainAsksForAFreshDownload() {
         let tail = "ModuleNotFoundError: No module named 'websockets'"
-        #expect(BrainLaunch.explain(logTail: tail, port: 8765, bundled: true).contains("Download Freefall again"))
+        #expect(BrainLaunch.explain(logTail: tail, port: 8765, bundled: true).contains("Download ScreenKing again"))
         #expect(BrainLaunch.explain(logTail: "dyld: Library not loaded: @executable_path/../lib/libpython3.13.dylib",
-                                    port: 8765, bundled: true).contains("Download Freefall again"))
+                                    port: 8765, bundled: true).contains("Download ScreenKing again"))
         #expect(BrainLaunch.explain(logTail: tail, port: 8765).contains("make app"))  // source builds keep their fix
         #expect(BrainLaunch.explain(logTail: "error: port 8765 is already in use.", port: 8765, bundled: true).hasPrefix("Port 8765"))
     }
@@ -228,7 +228,7 @@ import Testing
         #expect(BrainLaunch.explain(logTail: "ModuleNotFoundError: No module named 'websockets'", port: 8765).contains("make app"))
         #expect(BrainLaunch.explain(logTail: "error: port 8765 is already in use.", port: 8765).hasPrefix("Port 8765 is taken"))
         #expect(BrainLaunch.explain(logTail: "PermissionError: ~/.freefall must be private (0700)", port: 1).contains("chmod 700"))
-        #expect(BrainLaunch.explain(logTail: "boom\nValueError: bad provider\n\n", port: 1) == "The brain stopped: ValueError: bad provider")
+        #expect(BrainLaunch.explain(logTail: "boom\nValueError: bad provider\n\n", port: 1) == "智能核心已停止：ValueError: bad provider")
         #expect(BrainLaunch.explain(logTail: "", port: 1).contains("brain.log"))
     }
 }

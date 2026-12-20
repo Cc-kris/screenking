@@ -5,7 +5,7 @@ import SwiftUI
 /// Settings: 700 x 520, sidebar + grouped forms.
 struct SettingsView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general = "General", voice = "Voice", models = "Models", safety = "Safety", shortcuts = "Shortcuts", privacy = "Privacy", about = "About"
+        case general = "通用", voice = "语音", models = "模型", safety = "安全", shortcuts = "快捷键", privacy = "隐私", about = "关于"
         var id: String { rawValue }
         var icon: (String, Color) {
             switch self {
@@ -85,7 +85,7 @@ struct SettingsView: View {
                     Text("谨慎模式会在每一步操作后等待屏幕稳定。").font(T.callout).foregroundStyle(P.ink2)
                 }
                 Toggle("显示伙伴形象", isOn: $state.showBuddy)
-                Toggle("空闲时跟随光标", isOn: $state.followCursor)
+                    Toggle("空闲时跟随光标", isOn: $state.followCursor)
             }
             Section(header: FormHeader("屏幕绘图")) {
                 Toggle(isOn: $state.drawingOn) {
@@ -113,7 +113,11 @@ struct SettingsView: View {
             safetySection
             Section(header: FormHeader("设置")) {
                 LabeledContent("首次设置") {
-                    Button("重新运行首次设置") { state.runOnboarding() }
+                    Button("重新运行首次设置") {
+                        state.onboarded = false
+                        state.onboardingResumeStep = nil
+                        state.runOnboarding()
+                    }
                         .accessibilityHint("从头打开首次设置。现有设置和授权会保留。")
                 }
             }
@@ -137,17 +141,12 @@ struct SettingsView: View {
             Toggle(isOn: $state.driveConsent) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("允许驱动模式")
-                    Text("驱动模式会使用真实鼠标和键盘。连按两次 Esc 可停止。").font(T.callout).foregroundStyle(P.ink2)
+                    Text("驱动模式会使用真实鼠标和键盘。其他模式中鼠标操作不会中断任务，连按两次 Esc 可停止。").font(T.callout).foregroundStyle(P.ink2)
                 }
             }
-            LabeledContent("停止") { Text("连按两次 Esc 停止，此功能始终启用").foregroundStyle(P.ink2) }
-            VStack(alignment: .leading, spacing: 4) {
-                Picker("指针容差", selection: $state.pointerTolerance) {
-                    ForEach(PointerTolerance.allCases, id: \.self) { Text(zh($0.title)).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Text(zh(state.pointerTolerance.note) + "适用于驱动模式和试运行。").font(T.callout).foregroundStyle(P.ink2)
-            }
+            LabeledContent("停止") { Text("连按两次 Esc 停止所有任务，此功能始终启用").foregroundStyle(P.ink2) }
+            Text("任务运行时，鼠标移动、点击和滚动不会中断操作。键盘输入可接管任务，连按两次 Esc 会立即停止。")
+                .font(T.callout).foregroundStyle(P.ink2)
         }
     }
 
@@ -161,7 +160,7 @@ struct SettingsView: View {
                 }
             }
             if let note = state.brainNote {
-                Text(note).font(T.callout).foregroundStyle(P.ink2).textSelection(.enabled)
+                Text(zh(note)).font(T.callout).foregroundStyle(P.ink2).textSelection(.enabled)
             }
             Toggle(isOn: $state.autoStartBrain) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -172,23 +171,17 @@ struct SettingsView: View {
             }
             LabeledContent("服务商和模型") {
                 HStack {
-                    Picker("", selection: Binding(get: { state.provider }, set: { name in
-                        state.provider = name
-                        state.model = ModelChoice.preselectedModel(provider: name)
-                        state.brainSettingsChanged()
-                    })) {
+                    Picker("服务商", selection: Binding(get: { state.provider }, set: state.chooseModel)) {
                         ForEach(BrainLaunch.providers, id: \.name) { Text(zh($0.name)).tag($0.name) }
                     }.labelsHidden().frame(width: 110)
-                    if state.provider == "Custom" {
-                        Text(state.custom.main.isEmpty ? "请在模型页配置" : state.custom.main).lineLimit(1).frame(width: 130)
-                    } else {
+                    if state.provider != "Custom" {
                         TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
                             .onSubmit { state.brainSettingsChanged() }
                     }
                 }
             }
-            ModelPicksNote(provider: state.provider, model: state.model)
-            ChatGPTPlanRow(state: state)
+            if state.provider != "Custom" { ModelPicksNote(provider: state.provider, model: state.model) }
+            if state.provider == ChatGPTPlan.providerName { ChatGPTPlanRow(state: state) }
         }
     }
 
@@ -208,7 +201,7 @@ struct SettingsView: View {
     }
 
     @ViewState var keyDraft = KeychainDraft()
-    @ViewState var keyAccount = "OPENAI_API_KEY"
+    var keyAccount: String { BrainLaunch.provider(named: state.provider).keyAccount ?? "" }
 
     var models: some View {
         Form {
@@ -217,16 +210,9 @@ struct SettingsView: View {
                 Section(header: FormHeader("自定义模型服务")) {
                     CustomModelEditor(state: state)
                 }
-            } else {
+            } else if !keyAccount.isEmpty {
             Section(header: FormHeader("API 密钥")) {
-                Picker("密钥", selection: $keyAccount) {
-                    ForEach(BrainLaunch.providers.filter { $0.name == state.provider }.compactMap(\.keyAccount), id: \.self) {
-                        Text($0).font(T.mono)
-                    }
-                }
-                .onChange(of: keyAccount) { _, _ in
-                    keyDraft = KeychainDraft()
-                }
+                LabeledContent("当前密钥账户", value: keyAccount)
                 if KeychainStore.has(account: keyAccount) && !keyDraft.replacing {
                     LabeledContent("已存入钥匙串") {
                         Button("更换") { keyDraft.beginReplacement() }
@@ -242,11 +228,12 @@ struct SettingsView: View {
                     }
                 }
                 if keyDraft.saveFailed { Text("无法保存到钥匙串，请重试。").foregroundStyle(.red) }
-                Text("密钥保存在登录钥匙串中。ScreenKing 只会把当前模型服务商和语音服务商的密钥交给这台 Mac 上由它启动的本机服务进程。密钥不会通过网络发送，也不会写入文件或日志。保存密钥或更改模型后会重启本机服务。自行启动或远程服务使用其自身环境中的密钥。")
+                Text("密钥保存在登录钥匙串中，用于向对应的服务商验证请求。保存密钥或更改模型后会重启本机服务。自行启动或远程服务使用其自身环境中的密钥。")
                     .font(T.callout).foregroundStyle(P.ink2)
             }
             }
         }
+        .onChange(of: state.provider) { _, _ in keyDraft = KeychainDraft() }
     }
 
     var safety: some View { Form { safetySection } }
@@ -264,17 +251,17 @@ struct SettingsView: View {
                         ForEach(Self.appChoices(state.privateApp), id: \.self) { Text($0).tag($0) }
                     }
                 }
-                Text(state.sendingText + ".").font(T.callout).foregroundStyle(P.ink2)
+            Text(zh(state.sendingText) + "。").font(T.callout).foregroundStyle(P.ink2)
                 Text(state.captureMode == .screen
                      ? "模型会收到当前显示器上的窗口和使用中应用的文字。启用本机语音识别时，语音只在本机处理。"
                     : "仅发送所选应用的窗口，其他区域会遮黑。ScreenKing 只会读取和操作所选应用。")
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.memoryEnabled {
-                    Text(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent)
+                    Text(zh(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent))
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
                 if appNotes.answer.enabled, !appNotes.answer.apps.isEmpty {
-                    Text(Disclosure.appNotesLine(recipient: state.notesRecipient))
+                    Text(zh(Disclosure.appNotesLine(recipient: state.notesRecipient)))
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
             }
@@ -342,7 +329,7 @@ struct SettingsView: View {
                         state.companion.open = s
                     }
                 }
-                if let note = state.openShortcutNote { Text(note).font(T.callout).foregroundStyle(P.cutaway) }
+                if let note = state.openShortcutNote { Text(zh(note)).font(T.callout).foregroundStyle(P.cutaway) }
                 LabeledContent("停止所有操作") { Keycap(text: "Esc Esc") }
                 LabeledContent("其他停止方式") {
                     ShortcutRecorder(current: state.companion.stop, others: [state.companion.talk, state.companion.open],
@@ -351,7 +338,7 @@ struct SettingsView: View {
                     }
                 }
                 LabeledContent("确认 / 取消") { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
-                if let note = state.shortcutNote { Text(note).font(T.callout).foregroundStyle(P.cutaway) }
+                if let note = state.shortcutNote { Text(zh(note)).font(T.callout).foregroundStyle(P.cutaway) }
                 Text("连按两次 Esc 始终会停止所有任务，无法关闭。macOS 已占用的快捷键（如 Spotlight、截图和应用切换）不可使用。")
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.talk != .defaultTalk {
@@ -379,19 +366,12 @@ struct SettingsView: View {
                     .font(T.callout).foregroundStyle(P.ink2)
             }
             Section(header: FormHeader("语音转文字")) {
-                Toggle(isOn: Binding(get: { state.voiceLocal }, set: { on in state.setVoiceLocal(on) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("语音仅在本机处理")
-                        Text(state.speechModel.isEmpty
-                             ? "使用本机 Whisper 服务（\(BrainLaunch.Voice.localURL)）转录。若要本地实时模式，请先下载并选择下方的本机模型。"
-                             : "当前由 \(state.speechModel) 在本机识别，无需另设 Whisper 服务。可在菜单栏开启本地实时模式。识别文字仍会发送给所选模型。")
-                            .font(T.callout).foregroundStyle(P.ink2)
-                        if let m = LocalSpeechModel.named(state.speechModel) {
-                            // The model wins over this switch, so off here does not mean Live can start.
-                                Text("已在下方选择本机语音模型。使用本机模型时，云端实时模式会关闭。")
-                                .font(T.callout).foregroundStyle(P.ink2)
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("识别方式由下方的语音识别设置统一控制")
+                    Text(state.speechModel.isEmpty
+                         ? "当前选择云端识别，录音会发送给所选语音服务商。"
+                         : "当前使用 \(state.speechModel) 在本机识别。音频不会离开本机，识别文字仍会发送给所选任务模型。")
+                        .font(T.callout).foregroundStyle(P.ink2)
                 }
                 Picker("语言", selection: Binding(get: { state.voiceLanguage }, set: { code in
                     state.voiceLanguage = code
@@ -420,7 +400,7 @@ struct SettingsView: View {
                 Picker("语音", selection: $state.voiceName) {
                     Text("默认").tag("")
                     if state.voiceEngine == .system {
-                        ForEach(SystemSpeech.voices, id: \.id) { v in Text(v.name).tag(v.id) }
+                        ForEach(SystemSpeech.voices, id: \.id) { v in Text(zh(v.name)).tag(v.id) }
                     } else {
                         ForEach(SpeechSettings.cloudVoices, id: \.self) { Text($0.capitalized).tag($0) }
                     }
@@ -441,7 +421,7 @@ struct SettingsView: View {
                 }
                 .disabled(!state.voiceOn)
                 Text(state.voiceEngine == .system
-                     ? "在这台 Mac 上朗读，无需密钥，也不会发送数据。按说话快捷键或 Esc 可立即停止。"
+                     ? "在这台 Mac 上朗读，无需密钥，也不会发送数据。按说话快捷键或 Esc 即可停止。"
                      : (KeychainStore.has(account: "OPENAI_API_KEY")
                         ? "使用你的密钥将回复文字发送到 OpenAI，边接收边播放。按说话快捷键或 Esc 即可停止。"
                         : "需要在「设置」的「模型」中添加 OpenAI 密钥。添加前会使用本机语音播报。"))
@@ -461,8 +441,8 @@ struct SettingsView: View {
                 launchAtLogin = state.loginItem.isOn
                 launchNote = state.loginItem.note
             }))
-            if let launchNote { Text(launchNote).font(T.callout).foregroundStyle(P.ink2) }
-            Text("更新检查只访问 ScreenKing 官方仓库 Cc-kris/screenking。")
+            if let launchNote { Text(zh(launchNote)).font(T.callout).foregroundStyle(P.ink2) }
+            Text("更新仅从 ScreenKing 仓库 Cc-kris/screenking 获取。")
                 .font(T.callout).foregroundStyle(P.ink2)
         }
         .onAppear {
@@ -507,7 +487,7 @@ struct SettingsView: View {
         Section(header: FormHeader("单个应用的备注")) {
             Text("为单个应用保存模型应遵循的说明，例如邮件签名规则。只有 ScreenKing 正在操作该应用或该应用位于前台时，说明才会随请求发送。它们不会关闭操作确认。")
                 .font(T.callout).foregroundStyle(P.ink2)
-            Text(Disclosure.appNotesLine(recipient: state.notesRecipient)).font(T.callout).foregroundStyle(P.ink2)
+            Text(zh(Disclosure.appNotesLine(recipient: state.notesRecipient))).font(T.callout).foregroundStyle(P.ink2)
             if !appNotes.answer.enabled {
                 Text("智能核心配置已关闭应用说明，因此不会发送任何内容。")
                     .font(T.callout).foregroundStyle(P.ink3)

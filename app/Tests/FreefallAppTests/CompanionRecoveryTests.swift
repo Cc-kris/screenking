@@ -105,4 +105,32 @@ struct CompanionRecoveryTests {
         s.handle(try Envelope(type: EventType.error, ts: 0, data: JSONValue.from(ErrorEvent(code: "audio_empty", message: "No audio: hold the talk keys"))))
         #expect(state.answer == "The invoice total is 120 EUR." && !state.answerIsProblem)
     }
+
+    @Test func answerCardExpiresAndCanBeDismissedEarly() {
+        let (state, _, _) = app()
+        state.showAnswer("回复内容")
+        let firstExpiry = try! #require(state.answerUntil)
+        state.expireAnswerIfNeeded(now: firstExpiry.addingTimeInterval(-1))
+        #expect(state.answer == "回复内容")
+        #expect(state.overlay.model.fixedReply == "回复内容")
+        state.expireAnswerIfNeeded(now: firstExpiry.addingTimeInterval(0.1))
+        #expect(state.answer == nil && state.answerUntil == nil)
+        #expect(state.overlay.model.fixedReply == nil)
+
+        state.showProblem("需要处理的错误")
+        #expect(state.answerIsProblem)
+        state.dismissAnswer()
+        #expect(state.answer == nil && state.answerUntil == nil)
+        #expect(state.overlay.model.fixedReply == nil)
+    }
+
+    @Test func aNewAnswerGetsItsOwnExpiry() {
+        let (state, _, _) = app()
+        state.showAnswer("旧内容")
+        let oldExpiry = try! #require(state.answerUntil)
+        state.showAnswer("新内容")
+        #expect(state.answer == "新内容")
+        state.expireAnswerIfNeeded(now: oldExpiry.addingTimeInterval(1))
+        #expect(state.answer == nil)
+    }
 }

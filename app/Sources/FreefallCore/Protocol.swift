@@ -162,13 +162,13 @@ public struct LocalSpeechModel: Equatable, Sendable, Identifiable {
 
     public static let all: [LocalSpeechModel] = [
         .init(id: "parakeet:v3", name: "Parakeet v3", size: "670 MB",
-              note: "Recommended. Accurate and quick, 25 European languages."),
+              note: "不支持中文。适合英语等 25 种欧洲语言，中文语音请选 Whisper Small 或 Turbo。"),
         .init(id: "canary:180m-flash", name: "Canary 180M Flash", size: "580 MB",
-              note: "Fastest, but misses more words. English, French, German or Spanish. Uses your Mac's language by default."),
+              note: "速度最快，但更容易漏词。支持英语、法语、德语或西班牙语。默认使用 Mac 系统语言。"),
         .init(id: "whisper:small", name: "Whisper Small", size: "250 MB",
-              note: "Smallest, 99 languages. About 2 s a sentence on an Intel Mac; weak on single words."),
+              note: "支持中文等 99 种语言，占用资源较少，响应更快。普通话通常可用，短句和口语词汇可能识别不准。"),
         .init(id: "whisper:turbo", name: "Whisper Turbo", size: "1.1 GB",
-              note: "Accurate, 99 languages. Slow without a recent Mac: about 10 s a sentence on Intel. Uses up to 4 GB of memory."),
+              note: "中文优先推荐。支持 99 种语言，普通话识别更稳。模型较大，首次加载较慢，后续每句仍可能需要数秒。"),
     ]
 
     /// The saved choice, or nil (cloud) when it names no model here.
@@ -706,10 +706,10 @@ public struct ErrorEvent: Codable, Equatable, Sendable {
     }
 }
 
-public enum Freefall {
+public enum ScreenKing {
     public static let version = "0.3.1"
-    public static let clientName = "Freefall.app/0.3"
-    /// Value put in kCGEventSourceUserData on every event Freefall posts, so the
+    public static let clientName = "ScreenKing.app/0.3"
+    /// Value put in kCGEventSourceUserData on every event ScreenKing posts, so the
     /// listen-only tap can tell agent input from user input. Same as the Python core.
     public static let eventTag: Int64 = 0x05C7_D1FE
     public static let defaultBrainURL = "ws://127.0.0.1:8765/v1/session"
@@ -717,3 +717,8 @@ public enum Freefall {
     /// Instant commands that need no model or key (src/freefall/instant.py).
     public static let instantExamples = ["scroll down", "next tab", "zoom in", "open Safari", "again"]
 }
+
+/// Source compatibility for the upstream Swift packages and wire tests.
+/// ScreenKing owns the shipping identity while this alias keeps shared core
+/// modules source-compatible with tools built against the original package.
+public typealias Freefall = ScreenKing

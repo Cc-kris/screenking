@@ -9,7 +9,8 @@ import Testing
                            data: ["session": "s", "brain": "freefall/0.2", "voice_local": true,
                                   "continuous_voice": "whisper:small"])
     let ack = Envelope(type: EventType.continuousState, ts: 0, data: ["on": true])
-    let s = ClientSession(config: SessionConfig())
+    let overlay = OverlayController()
+    let s = ClientSession(config: SessionConfig(), overlay: overlay)
     var states: [Bool] = []
     s.events.continuousState = { states.append($0) }
     s.handle(created)
@@ -17,8 +18,16 @@ import Testing
     s.sendContinuousAudio(Data(count: 1920), seq: 1)
     #expect(s.connection.sentFrames == 0)
     s.handle(ack)
+    overlay.model.say("上次的回答")
     s.sendContinuousAudio(Data(count: 1920), seq: 2)
     #expect(s.connection.sentFrames == 1)
+    #expect(overlay.model.fixedReply == "上次的回答" && overlay.model.bubble == nil)
+    s.handle(Envelope(type: EventType.taskUpdated, ts: 1,
+                      data: ["task_id": "t", "state": "active", "title": "下一句", "origin": "user"]))
+    #expect(overlay.model.fixedReply == nil)
+    overlay.model.say("回答")
+    s.sendText("新输入")
+    #expect(overlay.model.fixedReply == nil)
     s.userInput(.killAll)
     s.handle(ack)
     s.sendContinuousAudio(Data(count: 1920), seq: 3)

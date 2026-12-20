@@ -34,13 +34,17 @@ extension OnboardingView {
     /// Who receives data with this provider, from the same rule as the
     /// disclosure (Live off, as it is during setup).
     func dataLine(_ provider: String) -> String {
+        if provider == state.provider {
+            let recipients = state.recipients(includeLive: false)
+            return recipients.isEmpty ? "数据留在这台 Mac 上" : "数据发送至 \(Disclosure.list(recipients))"
+        }
         let model = provider == state.provider ? state.model : ModelChoice.preselectedModel(provider: provider)
         let r = Disclosure.recipients(provider: provider, model: model, liveProvider: nil,
                                       openAIKey: state.keyIsSaved("OPENAI_API_KEY"),
                                       localBaseURL: state.localBaseURL, voiceLocal: state.voiceStaysLocal,
                                       speechProvider: state.speechModel.isEmpty ? state.speechCloudProvider : nil)
         let recipients = r.map { $0 == "Custom model service" ? (URL(string: state.custom.url)?.host ?? zh($0)) : $0 }
-        return recipients.isEmpty ? "数据留在这台 Mac 上" : "数据发送至 \(Disclosure.list(recipients))"
+        return recipients.isEmpty ? "数据留在这台 Mac 上" : "数据发送至 \(recipients.joined(separator: "、"))"
     }
 
     func pick(_ name: String) {
@@ -62,10 +66,10 @@ extension OnboardingView {
     var firstLookLine: String? {
         switch state.firstLookState {
         case .idle: return nil
-        case .running: return state.brainNote ?? "Starting Freefall on this Mac"
+        case .running: return state.brainNote ?? "正在本机启动 ScreenKing"
         case .done:
-            let time = state.firstLookMS.map { " in \($0) ms" } ?? ""
-            return "Done\(time): \u{201C}\(AppState.instantDemoText)\u{201D} became a scroll, with no model. Dry run, nothing moved."
+            let time = state.firstLookMS.map { "（用时 \($0) 毫秒）" } ?? ""
+            return "试运行完成\(time)，已将“\(AppState.instantDemoText)”解析为滚动操作。未调用模型，也未实际滚动。"
         case .failed(let why): return why
         }
     }
@@ -74,13 +78,13 @@ extension OnboardingView {
     @ViewBuilder var firstLookSection: some View {
         if state.firstLookAvailable || state.firstLookState != .idle {
             HStack(spacing: 10) {
-                Button(state.firstLookState == .idle ? "See it work first: try \u{201C}\(AppState.instantDemoText)\u{201D}"
-                                                     : "Try \u{201C}\(AppState.instantDemoText)\u{201D} again") {
+                Button(state.firstLookState == .idle ? "先试试“\(AppState.instantDemoText)”"
+                                                     : "再试一次“\(AppState.instantDemoText)”") {
                     state.runFirstLook()
                 }
                 .buttonStyle(OBTextButton(accent: true))
                 .disabled(state.firstLook || !state.firstLookAvailable)
-                .obControl("See it work first: try \(AppState.instantDemoText)", hint: Self.firstLookHint)
+                .obControl("先试试\(AppState.instantDemoText)", hint: Self.firstLookHint)
                 if let line = firstLookLine {
                     Text(line).font(.callout).foregroundStyle(OB.ink2).lineLimit(2)
                         .obLabel(line)
@@ -102,7 +106,7 @@ extension OnboardingView {
             } else {
                 Button("只想先看看？使用演示模型") { pick("Demo") }
                     .buttonStyle(OBTextButton(accent: true))
-                    .obControl("Just looking? Use the Demo model", hint: "A scripted model with no key and no network, for a first look")
+                    .obControl("只想先看看？使用演示模型", hint: "无需密钥或网络的本机演示，仅用于预览")
             }
         }
         // Ask each agent CLI whether it is signed in, once, when this page shows.
@@ -144,12 +148,12 @@ extension OnboardingView {
             }
             if !checkingAccounts, [.signedOut, .apiKeyOnly].contains(state.agentAccounts[.codex]) || state.chatgptSigningIn != .idle {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Codex is on this Mac but not signed in with ChatGPT. Sign in to use your ChatGPT plan, with no API key.")
+                    Text("Codex 已安装，但尚未登录 ChatGPT。登录后可使用 ChatGPT 订阅，无需 API 密钥。")
                         .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                     ChatGPTSignInControls(state: state)
                 }
             }
-            Text("Freefall only asks each tool whether it is signed in. It never opens their sign-in files.")
+            Text("ScreenKing 只检查工具是否已登录，不会打开或读取登录凭据。")
                 .font(.caption).foregroundStyle(OB.ink2)
         }
     }
@@ -182,7 +186,7 @@ extension OnboardingView {
                 }
                 Text(zh(cli.cardLine)).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                 if case .provider(let name) = cli.route {
-                    Text(dataLine(name)).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink)
+                    Text(zh(dataLine(name))).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -219,24 +223,25 @@ extension OnboardingView {
             }
             .buttonStyle(OBTextButton())
             .obControl("手动配置", hint: "使用保存在钥匙串中的 API 密钥，或选择本机运行的模型",
-                       value: showManual ? "Open" : "已收起")
+                       value: showManual ? "已展开" : "已收起")
             if showManual {
                 VStack(alignment: .leading, spacing: 10) {
-                    OBSegments(label: "Provider", options: Self.manualProviders,
+                    OBSegments(label: "服务商", options: Self.manualProviders,
                                selection: Binding(get: { state.provider }, set: { pick($0) }))
                     if Self.manualProviders.contains(where: { $0.value == state.provider }) {
                         if state.provider == "Local" {
                             Text(BrainLaunch.localPullHint(model: state.model))
                                 .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                        } else if state.provider == "Custom" {
+                            CustomModelEditor(state: state)
                         } else {
                             keyRow
-                            if state.provider == "OpenAI" || state.provider == "Gemini" {
-                                modelRow
-                            }
                         }
-                        modelRow
-                        ModelPicksNote(provider: state.provider, model: state.model)
-                        Text(dataLine(state.provider)).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink)
+                        if state.provider != "Custom" {
+                            modelRow
+                            ModelPicksNote(provider: state.provider, model: state.model)
+                        }
+                        Text(zh(dataLine(state.provider))).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink)
                     }
                     if !state.chatgptSignIn.usable, state.chatgptSignIn != .unchecked, state.chatgptSignIn != .missing {
                         Label("ChatGPT 订阅 · \(zh(state.chatgptSignIn.summary))", systemImage: "info.circle")
@@ -293,7 +298,7 @@ extension OnboardingView {
                 Label("无法保存到钥匙串，请重试。", systemImage: "exclamationmark.triangle.fill")
                     .font(.callout).foregroundStyle(OB.ink)
             }
-            Text("获取方式为 \(chosen.keyHint)，密钥将以 \(account) 保存在登录钥匙串中。")
+            Text("获取方式为 \(zh(chosen.keyHint))，密钥将以 \(account) 保存在登录钥匙串中。")
                 .font(.callout).foregroundStyle(OB.ink2)
         }
     }

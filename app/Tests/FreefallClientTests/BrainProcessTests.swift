@@ -183,8 +183,8 @@ import Testing
         let asked8765 = try #require(URL(string: url))
         let own = try #require(b.ownerConnection(for: asked8765))
         #expect(own.url.absoluteString == "ws://127.0.0.1:\(port + 1)/v1/session")
-        #expect(b.movedNote?.contains("Port \(port) is used by another program") == true)
-        #expect(b.movedNote?.contains("listens on \(port + 1)") == true)
+        #expect(b.movedNote?.contains("端口 \(port) 已被其他程序占用") == true)
+        #expect(b.movedNote?.contains("监听端口 \(port + 1)") == true)
         // Our brain answers the check; the other program never did.
         #expect(BrainProcess.probe(host: "127.0.0.1", port: port + 1))
         #expect(!BrainProcess.probe(host: "127.0.0.1", port: port))

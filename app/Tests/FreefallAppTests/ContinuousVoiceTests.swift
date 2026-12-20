@@ -5,6 +5,22 @@ import Testing
 @testable import FreefallApp
 
 @MainActor
+@Test func cloudSpeechSwitchDoesNotReuseAnotherProvidersModel() {
+    let state = onboardingState()
+    state.speechModel = ""
+    state.speechCloudProvider = "openai"
+    state.speechCloudModel = "my-transcriber"
+    state.speechCloudProvider = "gemini"
+    #expect(state.brainArguments.contains("gemini:gemini-3.5-flash-lite"))
+    #expect(state.brainAccounts.contains("GEMINI_API_KEY"))
+    state.speechCloudProvider = "openai"
+    #expect(state.brainArguments.contains("openai:my-transcriber"))
+    state.speechModel = "whisper:turbo"
+    #expect(state.brainArguments.contains("whisper:turbo"))
+    #expect(!state.brainArguments.contains("openai:my-transcriber"))
+}
+
+@MainActor
 @Test func continuousVoiceRequiresLocalModelAndConsent() {
     let state = onboardingState()
     state.setContinuousVoice(true)

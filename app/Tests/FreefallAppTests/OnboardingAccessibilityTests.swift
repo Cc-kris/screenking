@@ -102,7 +102,7 @@ let expectedLabels: [OnboardingStep: [String]] = [
 @Test func skipIsNeverOfferedOnTheDisclosureOrPermissions() async {
     let state = onboardingState()
     for step in OnboardingStep.allCases {
-        let offersSkip = await spoken(step, state).contains { $0.control && $0.label == zh("Skip") }
+        let offersSkip = await spoken(step, state).contains { $0.control && $0.label == "跳过" }
         #expect(offersSkip == OnboardingFlow.walked(to: step).canSkip, "\(step.name)")
         if step == .share || step == .permissions { #expect(!offersSkip, "\(step.name) offers Skip") }
     }
@@ -112,7 +112,7 @@ let expectedLabels: [OnboardingStep: [String]] = [
 @Test func theDisclosureShownIsTheDisclosureTextWordForWord() async {
     let state = onboardingState()
     let entries = await spoken(.share, state)
-    #expect(entries.contains { $0.label == state.disclosureText })
+    #expect(entries.contains { $0.label == zh(state.disclosureText) })
 }
 
 @MainActor

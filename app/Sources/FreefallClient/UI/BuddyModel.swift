@@ -95,8 +95,14 @@ public final class BuddyModel: ObservableObject {
     @Published public private(set) var pose = Pose()
     @Published public var bubble: Bubble?
     /// The latest written reply stays in a fixed screen position until the
-    /// next user input. This is separate from the short buddy bubble.
+    /// next user input, or for 30 seconds. This is separate from the short
+    /// buddy bubble.
     @Published public var fixedReply: String?
+    var fixedReplyUntil: Double?
+    var showsLabelPill: Bool { fixedReply == nil && state != .idle && !labelText.isEmpty }
+    /// The close control remains clickable even though overlay windows pass
+    /// pointer events through everywhere else.
+    var replyCloseRect: CGRect?
     @Published public var confirm: Confirm?
     @Published public var micLevel: Double = 0
     @Published public var ink: [Ink] = []
@@ -138,10 +144,12 @@ public final class BuddyModel: ObservableObject {
     public func set(state s: BuddyState, text: String? = nil) {
         let changed = s != state
         state = s
-        labelText = zh(text ?? s.word)
+        // Keep the state label stable for the client protocol. BuddyViews
+        // localizes this text at render time.
+        labelText = text ?? s.word
         if changed {
             lastStateChange = Self.now
-            Announcer.shared.announce("Freefall \(labelText.isEmpty ? "空闲" : labelText)")
+            Announcer.shared.announce("ScreenKing \(labelText.isEmpty ? "空闲" : labelText)")
         }
         errorStart = s == .error ? Self.now : nil
         if s == .done { burstStart = Self.now }
@@ -158,19 +166,30 @@ public final class BuddyModel: ObservableObject {
     /// A few plain words on the pill: 40 characters at most, never cut mid-word.
     public func showError(_ text: String) { set(state: .error, text: CompanionNotice.fit(text)) }
 
+    /// Keep ordinary replies in the fixed answer card. Showing the same text
+    /// beside the companion as a bubble made one reply appear twice on screen.
+    /// Transcripts still use the short bubble below while the user is speaking.
     public func say(_ text: String) {
-        bubble = Bubble(text: text, style: .say, start: Self.now)
+        bubble = nil
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !value.isEmpty { fixedReply = value }
+        if !value.isEmpty {
+            fixedReply = value
+            fixedReplyUntil = clock() + 30
+            replyCloseRect = nil
+        }
     }
-    public func transcript(_ text: String) { bubble = Bubble(text: text, style: .transcript, start: Self.now) }
-    public func clearReply() { fixedReply = nil }
+    public func transcript(_ text: String) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        clearReply()
+        bubble = Bubble(text: text, style: .transcript, start: Self.now)
+    }
+    public func clearReply() { fixedReply = nil; fixedReplyUntil = nil; replyCloseRect = nil }
 
     /// Who answered the confirmation pill; logged with every approval.
     public enum ConfirmSource: String, Sendable {
         case click, key
         case accessibility = "accessibility action"
-        case program  // Freefall itself: a time-out, a state change, a demo
+        case program  // ScreenKing itself: a time-out, a state change, a demo
     }
 
     /// No approval counts in the first `approveSettle` seconds of a pill: an
@@ -188,7 +207,7 @@ public final class BuddyModel: ObservableObject {
         if let e = (NSApp as NSApplication?)?.currentEvent, InjectedInput.isOurs(e.cgEvent) {
             return "the event was posted by Freefall"
         }
-        return InjectedInput.shared.posting ? "Freefall was posting input" : nil
+        return InjectedInput.shared.posting ? "ScreenKing was posting input" : nil
     }
 
     /// Why this approval does not count, or nil.
@@ -200,11 +219,11 @@ public final class BuddyModel: ObservableObject {
     public func requestConfirm(id: String, summary: String, countdown: Double) {
         confirm = Confirm(id: id, summary: summary, total: max(1, countdown), start: clock())
         set(state: .waiting, text: "Waiting for you")
-        Announcer.shared.announce("Freefall 将在 \(Int(countdown)) 秒后执行\(summary)", high: true)
+        Announcer.shared.announce("ScreenKing 将在 \(Int(countdown)) 秒后执行\(summary)", high: true)
     }
 
     /// A "no" always counts. A "yes" counts only from the user: never in the
-    /// first `approveSettle` seconds, never from input Freefall posted.
+    /// first `approveSettle` seconds, never from input ScreenKing posted.
     public func answerConfirm(_ approved: Bool, source: ConfirmSource = .program) {
         guard let c = confirm else { return }
         if approved {
@@ -394,6 +413,7 @@ public final class BuddyModel: ObservableObject {
         }
         if let r = stateReset, t > r { stateReset = nil; set(state: .idle, text: "") }
         if let b = bubble, b.expired(at: t) { bubble = nil }
+        if let expiry = fixedReplyUntil, t >= expiry { clearReply() }
         if let c = confirm, c.remaining(at: t) <= 0 { answerConfirm(false) }  // time-out means no
         if ink.contains(where: { $0.until < t }) { ink.removeAll { $0.until < t } }
         if let h = holdUntil, t >= h { holdUntil = nil; velocity = .zero }

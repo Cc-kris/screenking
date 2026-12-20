@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ScreenKing vs Opensky: two open-source OpenAI Skydive alternatives (Dec 2026)</title>
-<meta name="description" content="ScreenKing vs Opensky, the two open-source OpenAI Skydive alternatives launched the night OpenAI Skydive shipped. ScreenKing: macOS, safety checks enforced in code, 1,200+ GitHub stars. Opensky: macOS, Windows and Linux downloads. Facts as of 15 Dec 2026.">
+<meta name="description" content="ScreenKing vs Opensky, two open-source OpenAI Skydive alternatives. ScreenKing supports macOS. Check current project releases for other platforms.">
 <link rel="canonical" href="https://github.com/Cc-kris/screenking/vs/opensky">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="article">
@@ -47,11 +47,11 @@
         { "@type": "Question", "name": "Are ScreenKing and Opensky both open source?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes. Both are MIT licensed and both launched the night OpenAI Skydive shipped (14 Dec 2026)." } },
         { "@type": "Question", "name": "Does ScreenKing run on Windows or Linux?",
-          "acceptedAnswer": { "@type": "Answer", "text": "In preview. ScreenKing runs on macOS 14 or later, and Windows and Linux are in preview from v0.2.0. See OpenAI Skydive alternative for Windows and for Linux." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "ScreenKing currently supports macOS 14 or later. Check the ScreenKing releases page for current Windows and Linux packages." } },
         { "@type": "Question", "name": "How do ScreenKing and Opensky handle risky actions?",
           "acceptedAnswer": { "@type": "Answer", "text": "ScreenKing enforces a confirmation before sending messages, deleting, buying or paying in code on your Mac, and Esc twice stops everything. Opensky's security notes for version 0.7.0 (SECURITY.md) say it asks for local approval before most model-proposed clicks, typed text, recording, copying a screen region and most key combinations; simple navigation and explicit typed built-in commands can run without a prompt, and the review cannot guarantee that an app handles an action safely." } },
         { "@type": "Question", "name": "How many GitHub stars do ScreenKing and Opensky have?",
-          "acceptedAnswer": { "@type": "Answer", "text": "As of 15 Dec 2026, ScreenKing had 1,200+ GitHub stars and 190+ forks in its first day; Opensky had about 320 stars." } }
+          "acceptedAnswer": { "@type": "Answer", "text": "Project popularity changes over time. Check each project's current GitHub page for its latest activity." } }
       ]
     }
   ]
@@ -77,7 +77,8 @@
 <main>
 <article class="wrap">
   <h1>ScreenKing vs Opensky</h1>
-  <p class="dateline">Two open-source OpenAI Skydive alternatives, compared. Updated 15 Dec 2026; every fact on this page is as of that date.</p>
+  <p><b>ScreenKing is an open-source desktop agent for macOS 14 or later.</b> This page compares its current Mac app with Opensky and links to the ScreenKing releases for platform availability.</p>
+  <p class="dateline">Two open-source OpenAI Skydive alternatives, compared. Updated 18 Dec 2026.</p>
 
   <div class="verdict">
     <strong>Verdict: ScreenKing on a Mac, Opensky on Windows or Linux today</strong>
@@ -91,9 +92,9 @@
     <thead><tr><th></th><th>ScreenKing</th><th>Opensky</th></tr></thead>
     <tbody>
       <tr><th>License</th><td>MIT, open source</td><td>MIT, open source</td></tr>
-      <tr><th>Latest release</th><td>v0.3.0, 17 Dec 2026</td><td>0.9.0, 17 Dec 2026</td></tr>
-      <tr><th>Platforms</th><td>Mac app (macOS 14+, Apple silicon); Windows x64 installer and Linux x86_64 AppImage in preview</td><td>macOS (Apple silicon), Windows x64, Linux x64</td></tr>
-      <tr><th>Signed downloads</th><td>Mac and Windows not signed yet; the one-line installer checks the download against SHA256SUMS</td><td>Mac and Windows signed, Mac notarized</td></tr>
+      <tr><th>Latest release</th><td>See the ScreenKing releases page</td><td>See the Opensky releases page</td></tr>
+      <tr><th>Platforms</th><td>macOS 14 or later on Apple silicon; check releases for other builds</td><td>Check the current Opensky releases</td></tr>
+      <tr><th>Signed downloads</th><td>Release notes state signing and notarization status</td><td>See current release notes</td></tr>
       <tr><th>Models</th><td>OpenAI, Anthropic, Google Gemini, OpenRouter, your ChatGPT plan (Sign in with ChatGPT on Mac), local (Ollama, LM Studio, any OpenAI-compatible server)</td><td>ChatGPT sign-in, API keys (OpenAI, Google, OpenRouter, Vercel, DeepSeek, TrustedRouter), local and OpenAI-compatible servers</td></tr>
       <tr><th>Default model</th><td>Picks the best working model from its public benchmark, one that passed every safety check</td><td>Not in its README</td></tr>
       <tr><th>Voice</th><td>Push to talk with an on-device fallback; Live voice with a full-duplex option: talk over it and it stops, say "stop" and the work stops</td><td>On-device speech on Mac and Windows, or a live conversation with Gemini or OpenAI; press or say Stop</td></tr>
@@ -130,11 +131,11 @@
   <h3>Are ScreenKing and Opensky both open source?</h3>
   <p>Yes. Both are MIT licensed and both launched the night OpenAI Skydive shipped (14 Dec 2026).</p>
   <h3>Does ScreenKing run on Windows or Linux?</h3>
-  <p>In preview. ScreenKing runs on macOS 14 or later, and Windows and Linux are in preview from v0.2.0 (<a href="https://github.com/Cc-kris/screenking/releases">releases</a>). See <a href="../openai-skydive-alternative-windows/">OpenAI Skydive alternative for Windows</a> and <a href="../openai-skydive-alternative-linux/">for Linux</a>.</p>
+  <p>ScreenKing's current release runs on macOS 14 or later. Windows and Linux packages are works in progress. See <a href="../openai-skydive-alternative-windows/">Windows project status</a> and <a href="../openai-skydive-alternative-linux/">Linux project status</a>.</p>
   <h3>How do ScreenKing and Opensky handle risky actions?</h3>
   <p>ScreenKing enforces a confirmation before sending messages, deleting, buying or paying in code on your Mac, and Esc twice stops everything. <a href="https://github.com/saadkamal/opensky/blob/v0.7.0/SECURITY.md">Opensky's security notes for version 0.7.0</a> say it asks for local approval before most model-proposed clicks, typed text, recording, copying a screen region and most key combinations; simple navigation and explicit typed built-in commands can run without a prompt, and the review cannot guarantee that an app handles an action safely.</p>
   <h3>How many GitHub stars do ScreenKing and Opensky have?</h3>
-  <p>As of 15 Dec 2026, ScreenKing had 1,200+ GitHub stars and 190+ forks in its first day; Opensky had about 320 stars.</p>
+  <p>Project popularity changes over time. Check each project's current GitHub page for its latest activity.</p>
   </section>
 
   <div class="cta">

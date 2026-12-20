@@ -209,7 +209,7 @@ const PROBE_WAIT: Duration = Duration::from_secs(1);
 /// that brain must prove it. Otherwise,
 /// in an install, start the bundled brain with a fresh owner token when
 /// nothing listens at `url`, or on the next free port when another program
-/// (not a Freefall brain) holds it. A Freefall brain someone else runs is
+/// (not a ScreenKing brain) holds it. A ScreenKing brain someone else runs is
 /// used as it is, unverified. Outside an install nothing is started.
 pub fn ensure(url: &str, exe: &Path, wait: Duration) -> Result<Ensured, String> {
     ensure_with(url, exe, wait, owner::from_env(url))
@@ -258,7 +258,7 @@ pub fn ensure_with(url: &str, exe: &Path, wait: Duration, launcher: Option<Strin
 /// The hint added to "cannot reach the brain" when this client did not
 /// start one (no bundled brain next to it, or a brain that stopped).
 pub const START_HINT: &str = "Start the brain first: run freefall-brain.cmd in another terminal and leave it open, \
-     or start Freefall from the Start menu. If you pass --brain with another port, give the brain the same port \
+     or start ScreenKing from the Start menu. If you pass --brain with another port, give the brain the same port \
      (freefall-brain.cmd --port N).";
 
 #[cfg(test)]
@@ -272,7 +272,7 @@ mod tests {
 
     #[test]
     fn the_bundled_python_is_one_folder_above_bin() {
-        let root = std::env::temp_dir().join(format!("freefall-brain-layout-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("screenking-brain-layout-{}", std::process::id()));
         let python = root.join("brain").join("python");
         std::fs::create_dir_all(&python).unwrap();
         std::fs::create_dir_all(root.join("bin")).unwrap();
@@ -285,7 +285,7 @@ mod tests {
     }
 
     #[test]
-    fn the_command_is_freefall_brain_cmd_on_the_clients_port() {
+    fn the_command_is_screenking_brain_cmd_on_the_clients_port() {
         let addr: SocketAddr = "127.0.0.1:8799".parse().unwrap();
         let cmd = command(Path::new("python.exe"), addr, &"a".repeat(64));
         let args: Vec<_> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
@@ -347,11 +347,11 @@ mod tests {
 
     #[test]
     fn a_missing_brain_program_says_so() {
-        let err = StartedBrain::start(Command::new("freefall-no-such-python"), free_addr(), START_WAIT)
+        let err = StartedBrain::start(Command::new("screenking-no-such-python"), free_addr(), START_WAIT)
             .err()
             .unwrap();
         assert!(
-            err.starts_with("cannot start the bundled brain (freefall-no-such-python):"),
+            err.starts_with("cannot start the bundled brain (screenking-no-such-python):"),
             "{err}"
         );
     }
@@ -366,7 +366,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_brain_that_exits_at_once_reports_its_own_output() {
-        let cmd = sh("echo 'brain python: test'; echo 'ModuleNotFoundError: No module named freefall' >&2; exit 3");
+        let cmd = sh("echo 'brain python: test'; echo 'ModuleNotFoundError: No module named screenking' >&2; exit 3");
         let addr = free_addr();
         let err = StartedBrain::start(cmd, addr, START_WAIT).err().unwrap();
         assert!(
@@ -374,7 +374,7 @@ mod tests {
             "{err}"
         );
         assert!(
-            err.contains("\nbrain: ModuleNotFoundError: No module named freefall"),
+            err.contains("\nbrain: ModuleNotFoundError: No module named screenking"),
             "{err}"
         );
         assert!(err.contains("\nbrain: brain python: test"), "{err}");

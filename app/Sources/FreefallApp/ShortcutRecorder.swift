@@ -7,7 +7,7 @@ import SwiftUI
 /// a soft conflict (input source switching) is kept with a warning.
 struct ShortcutRecorder: View {
     var current: Shortcut?
-    /// The other Freefall shortcuts: a new one must differ from each.
+    /// The other ScreenKing shortcuts: a new one must differ from each.
     var others: [Shortcut?]
     var clearable: Bool
     var onSet: (Shortcut?) -> Void
@@ -29,7 +29,7 @@ struct ShortcutRecorder: View {
                 }
             }
             if let p = problem ?? current.flatMap({ ShortcutRules.conflict($0, others: others.compactMap { $0 }) }) {
-                Text(p.message).font(T.caption).foregroundStyle(p.blocking ? P.cutaway : P.hold)
+                Text(zh(p.message)).font(T.caption).foregroundStyle(p.blocking ? P.cutaway : P.hold)
                     .multilineTextAlignment(.trailing).frame(maxWidth: 280, alignment: .trailing)
             }
         }

@@ -10,6 +10,26 @@ from freefall.providers import _http, get_provider
 from freefall.providers.custom import configure, endpoint, failure, model_ids
 
 
+@pytest.mark.parametrize("vendor", ["custom-responses", "custom-chat"])
+def test_serve_uses_saved_profile_for_both_models(monkeypatch, vendor):
+    from freefall.cli import _config_from_args, build_parser, serve_notes
+
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "test-key")
+    monkeypatch.setenv("FREEFALL_PROVIDER", f"{vendor}:old-model")
+    args = build_parser().parse_args([
+        "serve", "--app-provider", f"{vendor}:main", "--custom-base-url", "https://models.example/v1/",
+        "--decider", f"structured:{vendor}:aux", "--stt", "whisper:turbo", "--stt-language", "zh",
+    ])
+    cfg = _config_from_args(args)
+    serve_notes(cfg)
+    assert cfg.provider == f"{vendor}:main"
+    assert cfg.decider == f"structured:{vendor}:aux"
+    assert cfg.api_key_source(vendor) == "OPENAI_COMPATIBLE_API_KEY"
+    assert cfg.stt == "whisper:turbo" and cfg.stt_language == "zh"
+    for spec in [cfg.provider, cfg.decider.removeprefix("structured:")]:
+        assert get_provider(spec, cfg).base_url == "https://models.example/v1"
+
+
 def test_custom_endpoint_is_validated_without_echoing_credentials():
     assert endpoint(" https://models.example/v1/ ") == "https://models.example/v1"
     for value in (

@@ -176,7 +176,7 @@ final class AppState: ObservableObject {
     var pickingFirstModel = false
     @Published var driveConsent: Bool { didSet { defaults.set(driveConsent, forKey: "driveConsent"); if !driveConsent && mode == .drive { mode = .background } } }
     /// Ask before sending, deleting, paying or entering credentials (default
-    /// on). Off: Freefall asks only before quitting an app or closing a window
+    /// on). Off: ScreenKing asks only before quitting an app or closing a window
     /// or tab. Sent to the brain in session.create.
     @Published var confirmRisky: Bool { didSet { defaults.set(confirmRisky, forKey: "confirmRisky"); captureChanged(oldValue != confirmRisky) } }
     @Published var countdown: Int {
@@ -238,7 +238,7 @@ final class AppState: ObservableObject {
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
     /// Settings > Startup: check GitHub for a signed newer release once a day.
     /// Off by default: until it is on, or the user clicks "Check for Updates...",
-    /// Freefall makes no update request. It only tells; it never downloads by itself.
+    /// ScreenKing makes no update request. It only tells; it never downloads by itself.
     @Published var updateDaily: Bool { didSet { defaults.set(updateDaily, forKey: "updateDailyCheck") } }
     /// Set by the update controller: one line in the popover when the daily check found a release.
     @Published var updateNote: String?
@@ -316,9 +316,11 @@ final class AppState: ObservableObject {
     var workingOpenShortcut: Shortcut? { openShortcutNote == nil ? companion.open : nil }
     /// Set on the launch where a saved ⌃Space was changed to ⌃⇧Space.
     @Published var talkMovedNote: String?
-    /// The latest answer Freefall gave in words (Copy / Insert).
+    /// The latest answer ScreenKing gave in words (Copy / Insert).
     @Published var answer: String?
+    @Published var answerUntil: Date?
     @Published var answerNote: String?
+    private var answerGeneration = UUID()
     /// The card holds what went wrong (an error, a lost connection), not an
     /// answer: it says so and offers no Insert.
     @Published var answerIsProblem = false
@@ -356,7 +358,14 @@ final class AppState: ObservableObject {
         }
     }
     @Published var speechCloudProvider: String {
-        didSet { defaults.set(speechCloudProvider, forKey: "speechCloudProvider"); brainSettingsChanged() }
+        didSet {
+            guard oldValue != speechCloudProvider else { return }
+            defaults.set(speechCloudModel, forKey: "speechModel.\(oldValue)")
+            speechCloudModel = defaults.string(forKey: "speechModel.\(speechCloudProvider)")
+                ?? (speechCloudProvider == "gemini" ? "gemini-3.5-flash-lite" : "gpt-4o-mini-transcribe")
+            defaults.set(speechCloudProvider, forKey: "speechCloudProvider")
+            brainSettingsChanged()
+        }
     }
     @Published var speechCloudModel: String {
         didSet { defaults.set(speechCloudModel, forKey: "speechCloudModel") }
@@ -609,10 +618,16 @@ final class AppState: ObservableObject {
     /// Live is on), OpenAI when its key is saved (speech-to-text and the
     /// safety check), and whoever the connected brain reported it uses.
     func recipients(includeLive: Bool) -> [String] {
+        // Only an app-owned brain was launched with this profile's URL. An
+        // external brain's reported providers must still pass the consent gate.
+        let ownCustom = provider == "Custom" && custom.valid && brainIsRunning()
+        let reported = brainReportsSpecs.filter { spec in
+            !ownCustom || (spec != custom.spec && spec != custom.deciderSpec)
+        }
         let names = Disclosure.recipients(provider: provider, model: model, liveProvider: includeLive ? LiveProviders.forApp(liveProvider) : nil,
-                              openAIKey: KeychainStore.has(account: "OPENAI_API_KEY"), localBaseURL: localBaseURL,
+                              openAIKey: keyAccountsForBrain.contains("OPENAI_API_KEY") && keyIsSaved("OPENAI_API_KEY"), localBaseURL: localBaseURL,
                               voiceLocal: voiceStaysLocal, decider: deciderSpec,
-                              brainSpecs: brainReportsSpecs,
+                              brainSpecs: reported,
                               baseURL: { self.brainBaseURL(vendor: $0) })
         return names.map { name in
             name == "Custom model service" ? (URL(string: custom.url)?.host ?? zh(name)) : name
@@ -630,6 +645,7 @@ final class AppState: ObservableObject {
     /// brain the app starts will read (environment, then its config file).
     var deciderSpec: String? {
         if let reported = brainReportsDecider { return reported }
+        if provider == "Custom", custom.valid { return custom.deciderSpec }
         return Disclosure.deciderSpec(env: ProcessInfo.processInfo.environment, configText: brainConfigText)
     }
 
@@ -716,7 +732,7 @@ final class AppState: ObservableObject {
     /// of that process only: the selected provider's, the Live model's, and
     /// OpenAI's (speech-to-text, safety checker). Read only for our own brain.
     var keyAccountsForBrain: [String] {
-        BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: LiveProviders.forApp(liveProvider),
+        BrainLaunch.brainKeyAccounts(provider: provider, liveProvider: voiceKeptLocal ? "" : LiveProviders.forApp(liveProvider),
                                      speechProvider: speechModel.isEmpty ? speechCloudProvider : "")
     }
 
@@ -801,7 +817,7 @@ final class AppState: ObservableObject {
         if firstLook, !OnboardingFlow.firstLookAllowed(autoStartBrain: autoStartBrain, brainURL: url.absoluteString,
                                                        sessionOpen: false) {
             status = .off
-            failPending("The first look needs Freefall to start its own brain on this Mac (Settings > Brain).")
+            failPending("The first look needs ScreenKing to start its own brain on this Mac (Settings > Brain).")
             return
         }
         status = .connecting
@@ -907,7 +923,7 @@ final class AppState: ObservableObject {
             useDemoModel()
         } else {
             provider = name
-            model = ModelChoice.preselectedModel(provider: name)
+            model = name == "Custom" ? custom.main : ModelChoice.preselectedModel(provider: name)
         }
         applyBrainSettings()
     }
@@ -1020,6 +1036,9 @@ final class AppState: ObservableObject {
             } else if self.live {
                 self.endLive(notify: false)
             }
+            // Restore the local microphone only after the new brain confirms
+            // the selected local recognizer is ready.
+            if self.wantsContinuous { self.requestContinuous(on: s) }
         }
         s.events.disconnected = { [weak self, weak s] why in
             // A session we closed on purpose (reconnect, demo) reports late; ignore it.
@@ -1055,7 +1074,7 @@ final class AppState: ObservableObject {
         s.events.label = { [weak self] l in self?.label = BuddyState(label: l.label) }
         // The companion shows the brain's resting Listening only while the
         // mic is open; the stall stop (`checkMicrophoneAudio`) closes it too.
-        s.microphoneOpen = { [weak self] in self.map { $0.listening || $0.live } ?? false }
+        s.microphoneOpen = { [weak self] in self.map { $0.listening || $0.live || $0.continuousVoice } ?? false }
         s.events.task = { [weak self] t in self?.taskUpdated(t) }
         s.events.commandDone = { [weak self] c, out in
             if c.line.hasPrefix("type ") { self?.insertFinished(ok: out.ok, dryRun: c.mode == InputMode.dryRun.rawValue) }
@@ -1079,6 +1098,10 @@ final class AppState: ObservableObject {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         overlay.model.clearReply()
+        answerGeneration = UUID()
+        answer = nil
+        answerUntil = nil
+        answerNote = nil
         // Name a missing permission now, instead of sending a request no frame can follow.
         if let problem = checkReadiness(for: .typed) {
             notify(CompanionNotice(short: problem.short, full: problem.full), state: .error)
@@ -1451,7 +1474,7 @@ final class AppState: ObservableObject {
         beginAudioCapture(requiresLive: true)
         do { try mic.start() } catch {
             endAudioCapture()
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError("麦克风不可用")
             return
         }
         live = true
@@ -1473,7 +1496,7 @@ final class AppState: ObservableObject {
 
     /// Push to talk: hold ⌃Space. In Live mode the mic is already open.
     func startListening() {
-        session?.stopSpeaking()  // the talk shortcut silences Freefall at once
+        session?.stopSpeaking()  // the talk shortcut silences ScreenKing at once
         guard !listening, !live, !wantsContinuous else { return }
         overlay.model.clearReply()
         guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return }
@@ -1493,7 +1516,7 @@ final class AppState: ObservableObject {
             overlay.model.set(state: .listening)
         } catch {
             endAudioCapture()
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError("麦克风不可用")
         }
     }
 
@@ -1518,8 +1541,10 @@ final class AppState: ObservableObject {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, forcedMode == nil else { return }  // the first-run dry run shows its own result
         answer = t
+        keepAnswerForThirtySeconds(t)
         answerNote = nil
         answerIsProblem = false
+        overlay.model.say(t)
     }
 
     /// What went wrong, in full, in the answer card ("What happened").
@@ -1527,15 +1552,39 @@ final class AppState: ObservableObject {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         answer = t
+        keepAnswerForThirtySeconds(t)
         answerNote = nil
         answerIsProblem = true
+        overlay.model.say(t)
+    }
+
+    private func keepAnswerForThirtySeconds(_ text: String) {
+        let generation = UUID()
+        answerGeneration = generation
+        answerUntil = Date().addingTimeInterval(30)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+            guard let self, self.answerGeneration == generation, self.answer == text else { return }
+            self.dismissAnswer()
+        }
+    }
+
+    func dismissAnswer() {
+        answerGeneration = UUID()
+        answer = nil
+        answerUntil = nil
+        answerNote = nil
+        overlay.model.clearReply()
+    }
+
+    func expireAnswerIfNeeded(now: Date = .now) {
+        guard let answerUntil, now >= answerUntil else { return }
+        dismissAnswer()
     }
 
     /// The companion says it in a few words (40 characters at most), the
     /// bubble next to it and the card say it in full.
     func notify(_ n: CompanionNotice, state: BuddyState) {
         overlay.model.set(state: state, text: n.short)
-        overlay.model.say(n.full)
         showProblem(n.full)
     }
 
@@ -1569,7 +1618,7 @@ final class AppState: ObservableObject {
 
     func copyAnswer() {
         guard let answer else { return }
-        answerNote = AnswerActions.copy(answer, to: pasteboard) ? "Copied" : "Could not copy"
+        answerNote = AnswerActions.copy(answer, to: pasteboard) ? "已复制" : "复制失败"
     }
 
     /// Type the answer into the focused field of the app the user was in.
@@ -1579,14 +1628,14 @@ final class AppState: ObservableObject {
     func insertAnswer(after delay: TimeInterval = 0.35) {
         guard let answer else { return }
         guard let session, status == .connected else {
-            answerNote = "Not connected to the brain."
+            answerNote = "尚未连接本机服务。"
             return
         }
         NSApp.deactivate()
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, self.session === session else { return }
             self.insertPending = session.insertAnswer(answer)
-            self.answerNote = self.insertPending ? "Inserting" : "Nothing to insert"
+            self.answerNote = self.insertPending ? "正在插入" : "没有可插入的内容"
         }
     }
 
@@ -1596,7 +1645,7 @@ final class AppState: ObservableObject {
     func insertFinished(ok: Bool, dryRun: Bool) {
         guard insertPending else { return }
         insertPending = false
-        answerNote = !ok ? "Insert did not run" : dryRun ? "Dry run: planned, nothing typed" : "Inserted"
+        answerNote = !ok ? "未能插入" : dryRun ? "试运行完成，未输入文字" : "已插入"
     }
 
     /// Task ids of this session already in memory (ids restart per brain session).
@@ -1658,23 +1707,23 @@ extension Step {
         guard let c = CommandParser.parse(line)?.command else { return line }
         switch c {
         case .type(let t): return "已输入“\(t)”"
-        case .click: return "Clicked"
-        case .double: return "Double-clicked"
+        case .click: return zh("Clicked")
+        case .double: return zh("Double-clicked")
         case .press(let k): return "已按下 \(k.joined(separator: "+"))"
-        case .scroll: return "Scrolled"
-        case .drag: return "Dragged"
-        case .move: return "Moved"
+        case .scroll: return zh("Scrolled")
+        case .drag: return zh("Dragged")
+        case .move: return zh("Moved")
         case .wait(let ms): return "已等待 \(ms) 毫秒"
         case .say(let t): return "已回复“\(t)”"
-        case .done(let t): return t.isEmpty ? "Done" : t
-        case .inspect: return "Looked closer"
-        case .pressElement: return "Pressed"
+        case .done(let t): return t.isEmpty ? zh("Done") : t
+        case .inspect: return zh("Looked closer")
+        case .pressElement: return zh("Pressed")
         case .typeElement(_, let t): return "已输入“\(t)”"
-        case .focusElement: return "Focused"
+        case .focusElement: return zh("Focused")
         case .open(let name): return "已打开 \(name)"
         case .pointAt(_, _, let l), .pointElement(_, let l): return l.isEmpty ? "已指示位置" : "已指向“\(l)”"
         case .draw(let d): return DrawWords.done(d)
-        case .clearInk: return "Cleared the drawings"
+        case .clearInk: return zh("Cleared the drawings")
         default: return line
         }
     }

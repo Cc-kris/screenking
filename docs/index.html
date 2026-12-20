@@ -87,23 +87,20 @@
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg>
       Star on GitHub
     </a>
-    <p class="stars"><a href="https://github.com/Cc-kris/screenking/stargazers">1,200+ GitHub stars in its first day</a>&nbsp;(as of 15 Dec 2026)</p>
+    <p class="stars">Open source under the MIT license · macOS 14 or later on Apple silicon</p>
     <div class="hero-media">
       <img src="assets/freefall-hook-talk-small.gif" alt="ScreenKing in motion: you say what you want, and the ScreenKing companion flies to the right spot on the screen and does it." width="600" height="600" loading="eager">
     </div>
   </section>
 
   <section class="wrap">
-    <h2 id="whats-new">What's new in v0.3.0</h2>
-    <p class="muted small">Released 17 Dec 2026. <a href="https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0">Release notes and downloads</a>.</p>
-    <p>About 200 changes since 0.2.0, most of them reported or written by people testing 0.2.0.</p>
+    <h2 id="whats-new">ScreenKing downloads</h2>
+    <p class="muted small">Updated 18 Dec 2026. Get the latest macOS build from the <a href="https://github.com/Cc-kris/screenking/releases">ScreenKing releases page</a>.</p>
     <ul>
-      <li><b>Mac, Windows and Linux downloads.</b> A Mac app, a Windows installer and a Linux AppImage in one release. Windows and Linux are previews.</li>
-      <li><b>Full-duplex Live voice (opt-in).</b> Google's gemini-live-duplex-1 listens while it talks: talk over it and its voice and running actions stop; say "stop" and the work stops.</li>
-      <li><b>The best model, picked for you.</b> On first launch Freefall picks the best working model from <a href="https://github.com/walidboulanouar/freefall/blob/main/BENCHMARKS.md">its public benchmark</a>, one that passed every safety check. A model you choose always wins.</li>
-      <li><b>Sign in with ChatGPT on Mac.</b> One click runs the Codex sign-in and switches to your ChatGPT plan, with the usual disclosure first.</li>
-      <li><b>Consent before the first frame on Windows and Linux.</b> Nothing is captured or sent before you agree. The client names every service that gets your screen and asks once.</li>
-      <li><b>Push to talk always hears you.</b> When your speech-to-text has no key or is down, Freefall uses a speech model already on your computer.</li>
+      <li><b>macOS app.</b> ScreenKing supports macOS 14 or later on Apple silicon.</li>
+      <li><b>Choose your model provider.</b> OpenAI-compatible APIs, Google Gemini, OpenRouter and local models are supported, depending on the selected workflow.</li>
+      <li><b>Local speech option.</b> Whisper can transcribe speech on your Mac when configured as the local speech model.</li>
+      <li><b>Review before sensitive actions.</b> The app keeps its existing task-confirmation and stop controls.</li>
     </ul>
 
     <h2 id="install">Install</h2>
@@ -113,7 +110,7 @@ xcode-select --install
 
 <span class="c"># 2. Get ScreenKing and build it (Python brain + ScreenKing.app)</span>
 git clone https://github.com/Cc-kris/screenking
-cd freefall
+cd screenking
 make app
 
 <span class="c"># 3. Open it</span>
@@ -140,7 +137,7 @@ open app/build/ScreenKing.app</code></pre>
       <li><b>About 200 changes</b>in v0.3.0, most from people testing 0.2.0</li>
       <li><b>3 platforms</b>Mac, Windows and Linux</li>
     </ul>
-    <p>Freefall was built in about 30 minutes on the night OpenAI Skydive launched (14 Dec 2026), using Skydive itself. Three days later, v0.3.0 ships for Mac, Windows and Linux (<a href="https://github.com/walidboulanouar/freefall/releases/tag/v0.3.0">release</a>).</p>
+    <p>ScreenKing is maintained in the <a href="https://github.com/Cc-kris/screenking">ScreenKing repository</a>. The release page lists currently available downloads and their supported platforms.</p>
 
     <h2>Read next</h2>
     <ul class="links">

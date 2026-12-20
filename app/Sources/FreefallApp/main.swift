@@ -12,7 +12,7 @@ import SwiftUI
 //   FreefallApp --shot popover|onboarding|settings|history [--theme light|dark] [--frame-file PATH]
 //                                     render one window with sample data for screenshots
 //                                     (no brain connection, no microphone, no prompts)
-//   Freefall --self-test DIR          onboarding to the Demo model and a dry run with the
+//   ScreenKing --self-test DIR          onboarding to the Demo model and a dry run with the
 //                                     app's own brain, settings isolated (see SelfTest.swift)
 //   FreefallApp --render-onboarding DIR
 //                                     every onboarding screen to PNG (ImageRenderer, light
@@ -41,6 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
+        let openItem = NSMenuItem(title: "打开命令框", action: #selector(openCommandBoxFromMenu), keyEquivalent: "")
+        openItem.target = self
+        appMenu.addItem(openItem)
+        let settingsItem = NSMenuItem(title: "打开设置", action: #selector(openSettingsFromMenu), keyEquivalent: "")
+        settingsItem.target = self
+        appMenu.addItem(settingsItem)
+        appMenu.addItem(.separator())
         updateItem.target = updates
         updateItem.action = #selector(UpdateController.menuAction)
         appMenu.addItem(updateItem)
@@ -130,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         show("onboarding")
     }
 
-    /// Opening Freefall again (Dock, Finder, Spotlight) opens the command box,
+    /// Opening ScreenKing again (Dock, Finder, Spotlight) opens the command box,
     /// so it is reachable even when the menu-bar icon hides behind the notch.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !state.onboarded { show("onboarding") } else { openCommandBox() }
@@ -142,6 +149,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func openCommandBox() {
         NSApp.activate(ignoringOtherApps: true)
         showCommandBox()
+    }
+
+    @objc private func openCommandBoxFromMenu() {
+        // A menu-bar popover can be invisible to accessibility clients that
+        // opened the application menu. Use the floating panel for this explicit
+        // menu action so the command box is always visible and focusable.
+        showCommandPanel()
+    }
+
+    @objc private func openSettingsFromMenu() {
+        openSettingsWindow()
     }
 
     /// The menu-bar click and the open shortcut both come here. The popover
@@ -223,7 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var panelWatch: [NSObjectProtocol] = []
 
     /// The floating command box, on `screen` or else the screen the pointer
-    /// is on, sized for it and placed inside its visible frame. Freefall is
+    /// is on, sized for it and placed inside its visible frame. ScreenKing is
     /// made the active app first, so typing and Esc go to the box even when
     /// it opens from a menu-bar click (or the popover fallback) while
     /// another app is in front.

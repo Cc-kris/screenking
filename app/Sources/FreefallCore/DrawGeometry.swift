@@ -251,8 +251,8 @@ public enum DrawWords {
         case .erase: return "Erased a drawing"
         case .answer: return "Answered"
         }
-        guard let t = d.text, !t.isEmpty, d.shape != .card else { return what }
-        return "\(what) \"\(t.prefix(40))\""
+        guard let t = d.text, !t.isEmpty, d.shape != .card else { return coreText(what) }
+        return "\(coreText(what)) \"\(t.prefix(40))\""
     }
 }
 
@@ -263,7 +263,7 @@ public struct DrawItem: Identifiable, Equatable, Sendable {
     public var spec: DrawSpec
     public var place: DrawPlacement
     public var start: Double
-    /// When it starts fading; infinity when kept.
+    /// When it starts fading; infinity only when explicitly kept.
     public var until: Double
     /// Draw-on time (ink: its pace; shapes: a short stroke-in).
     public var drawTime: Double
@@ -280,7 +280,9 @@ public struct DrawItem: Identifiable, Equatable, Sendable {
         self.spec = spec
         self.place = place
         self.start = start
-        self.until = spec.keep || spec.shape == .answer ? .infinity : start + drawTime + life
+        // Answers are readable overlays, but must never pin themselves above
+        // the user's screen forever. The client also offers a close control.
+        self.until = spec.keep ? .infinity : start + drawTime + (spec.shape == .answer ? 30 - Self.fadeOut : life)
         self.drawTime = drawTime
         self.window = window
         self.onElement = onElement
@@ -317,6 +319,21 @@ public struct DrawBoard: Equatable, Sendable {
     public init() {}
 
     public var kept: Int { items.filter(\.keep).count }
+
+    /// Remove answer cards before a normal reply is rendered. Other model
+    /// drawings remain untouched.
+    @discardableResult
+    public mutating func removeAnswers() -> Int {
+        let before = items.count
+        items.removeAll { $0.spec.shape == .answer }
+        return before - items.count
+    }
+
+    @discardableResult
+    public mutating func erase(id: String) -> DrawItem? {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return nil }
+        return items.remove(at: index)
+    }
 
     /// Add (or replace the drawing with the same @id). Returns the ids of
     /// drawings it pushed out (the oldest ones not kept).

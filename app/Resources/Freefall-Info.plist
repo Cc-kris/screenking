@@ -35,13 +35,13 @@
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>ScreenKing 需要查看屏幕，以理解你的请求并核对操作结果。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Freefall listens while you hold the talk key so you can ask for things with your voice.</string>
+	<string>ScreenKing 仅在你开启语音输入或实时语音时使用麦克风。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>When your speech setting cannot transcribe a push to talk, Freefall uses Apple's speech recognition on this Mac. Nothing is sent for it.</string>
+	<string>ScreenKing 可使用本机语音识别。音频不会因此发送到云端。</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>ScreenKing 使用 Apple 事件，按你的要求操作应用。</string>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>ScreenKing 通过辅助功能点击按钮、输入文字，并在你接管鼠标或键盘时停止。</string>
+	<string>ScreenKing 通过辅助功能点击按钮、输入文字，连按两次 Esc 可停止。</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License</string>
 </dict>

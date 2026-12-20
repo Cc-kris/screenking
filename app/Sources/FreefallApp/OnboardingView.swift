@@ -127,9 +127,9 @@ struct OnboardingView: View {
 
     var primaryTitle: String {
         switch flow.step {
-        case .share: return "I understand"
-        case .practice: return "Done"
-        default: return "Continue"
+        case .share: return "我已了解"
+        case .practice: return "完成"
+        default: return "继续"
         }
     }
 
@@ -258,7 +258,7 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(OBTextButton())
                 .keyboardShortcut(.cancelAction)
-                .obControl("Back", hint: "Goes to the previous step. Esc also goes back.")
+                .obControl("上一步", hint: "返回上一步。也可以按 Esc 返回。")
             }
             Spacer()
             if let note = footerNote {
@@ -267,7 +267,7 @@ struct OnboardingView: View {
             if flow.canSkip {
                 Button("跳过") { move { $0.skip(facts) } }
                     .buttonStyle(OBTextButton())
-                    .obControl("Skip", hint: skipHint)
+                    .obControl("跳过", hint: skipHint)
             }
             Button(zh(primaryTitle)) { primary() }
                 .buttonStyle(OBPrimaryButton())
@@ -322,11 +322,12 @@ struct OnboardingView: View {
     @ViewBuilder var shareStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             // The disclosure itself, word for word (Disclosure.firstRun).
-            Text(state.disclosureText)
+            let disclosure = zh(state.disclosureText)
+            Text(disclosure)
                 .font(.system(.title3, weight: .medium)).foregroundStyle(OB.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
-                .obLabel(state.disclosureText)
+                .obLabel(disclosure)
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
@@ -348,9 +349,9 @@ struct OnboardingView: View {
             }
             if state.captureMode == .app {
                 privateAppRow
-                Text(state.sendingText + ".").font(.callout).foregroundStyle(OB.ink2)
+                Text(state.sendingText + "。").font(.callout).foregroundStyle(OB.ink2)
             } else {
-                Text(Disclosure.privateModeHint + "可在此处或稍后在「设置」的「隐私」中开启。")
+                Text(zh(Disclosure.privateModeHint) + "可在此处或稍后在「设置」的「隐私」中开启。")
                     .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -389,10 +390,10 @@ struct OnboardingView: View {
 
     static let permissionInfo = [
         PermissionInfo(icon: "hand.tap.fill", name: ControlPermission.name(),
-                       why: "Press buttons and type for you. Stops the moment you touch the mouse.", pane: "Privacy_Accessibility"),
-        PermissionInfo(icon: "rectangle.dashed.badge.record", name: "Screen Recording",
+                       why: "代你点击和输入。连按两次 Esc 可停止。", pane: "Privacy_Accessibility"),
+        PermissionInfo(icon: "rectangle.dashed.badge.record", name: "屏幕录制",
                        why: "查看屏幕，确定点击位置。", pane: "Privacy_ScreenCapture"),
-        PermissionInfo(icon: "mic.fill", name: "Microphone",
+        PermissionInfo(icon: "mic.fill", name: "麦克风",
                        why: "按住说话快捷键或开启实时模式时使用麦克风。", pane: "Privacy_Microphone"),
     ]
 
@@ -432,7 +433,7 @@ struct OnboardingView: View {
     func permissionRow(_ i: Int, current: Bool) -> some View {
         let p = Self.permissionInfo[i]
         let isMic = i == 2
-        let button = isMic && mic.status == .notDetermined ? "Allow" : "Open Settings"
+        let button = isMic && mic.status == .notDetermined ? "允许" : "打开系统设置"
         return HStack(spacing: 14) {
             Image(systemName: p.icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(OB.ink)
                 .frame(width: 40, height: 40)
@@ -440,10 +441,10 @@ struct OnboardingView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(zh(p.name)).font(.system(.title3, weight: .semibold)).foregroundStyle(OB.ink)
-                Text(p.why).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
-                if isMic, let note = micNote { Text(note).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink) }
+                Text(zh(p.why)).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                if isMic, let note = micNote { Text(zh(note)).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink) }
                 if i == 0, let note = ControlPermission.note() {
-                    Text(note).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                    Text(zh(note)).font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)

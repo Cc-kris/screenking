@@ -77,7 +77,7 @@ extension InputMode {
         switch self {
         case .dryRun: return "预览操作计划，不会实际点击。"
         case .background: return "在后台操作应用，你可以继续工作。鼠标指针保持原位。"
-        case .drive: return "使用实际鼠标和键盘操作，移动鼠标即可接管。"
+        case .drive: return "使用真实鼠标和键盘，连按两次 Esc 可停止。"
         case .guide: return "提供说明、指示位置并绘图，由你自己点击。"
         }
     }

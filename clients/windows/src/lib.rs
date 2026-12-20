@@ -1,4 +1,4 @@
-//! Freefall client for Windows.
+//! ScreenKing client for Windows.
 //!
 //! The session, protocol, safety and privacy rules come from
 //! `freefall-client-core`. This crate adds the Windows backends:
@@ -36,7 +36,7 @@ use freefall_client_core::fakes;
 use freefall_client_core::runner::{self, Args, FAKE_TARGET, RunHooks};
 
 pub const CLIENT_NAME: &str = concat!(
-    "freefall-windows/",
+    "screenking-windows/",
     env!("CARGO_PKG_VERSION_MAJOR"),
     ".",
     env!("CARGO_PKG_VERSION_MINOR")
@@ -49,8 +49,8 @@ pub fn disclosure(a: &Args) -> String {
         None => "共享整个屏幕（显示器 1）".into(),
     };
     format!(
-        "Freefall 将向 {} {what}，直到任务结束。Windows 会用黄色边框标记共享区域。\
-         连按两次 Esc 可停止所有操作。管理员窗口位于前台时，Freefall 可能收不到按键，\
+        "ScreenKing 将向 {} {what}，直到任务结束。Windows 会用黄色边框标记共享区域。\
+         连按两次 Esc 可停止所有操作。管理员窗口位于前台时，ScreenKing 可能收不到按键，\
          请先点击其他窗口，或关闭此终端停止任务。",
         a.brain
     )
@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn client_name_reports_the_package_release() {
-        let release = CLIENT_NAME.strip_prefix("freefall-windows/").unwrap();
+        let release = CLIENT_NAME.strip_prefix("screenking-windows/").unwrap();
         assert!(release.split('.').eq(env!("CARGO_PKG_VERSION").split('.').take(2)));
     }
 

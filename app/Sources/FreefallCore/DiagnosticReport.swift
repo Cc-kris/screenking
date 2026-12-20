@@ -63,9 +63,7 @@ public enum DiagnosticReport {
     }
 
     /// What the user is told before copying.
-    public static let contents = "Copies the app and macOS versions, mode, model name, which permissions are on, "
-        + "whether a key is saved, the last task's state, and error lines from the brain logs, for a GitHub issue. "
-        + "No keys, no request text and nothing seen on screen."
+    public static let contents = "报告包含应用和 macOS 版本、运行模式、模型名称、权限状态、密钥是否已保存、最近任务状态，以及智能核心日志中的错误行。适合随 GitHub 问题一并提供。报告不会包含密钥、请求内容或屏幕画面。"
 
     /// Lines kept from each log, newest last.
     public static let logLines = 200
@@ -76,7 +74,7 @@ public enum DiagnosticReport {
     public static func text(_ f: Facts, logs: [(name: String, text: String)], secrets: [String],
                             home: String = NSHomeDirectory()) -> String {
         func clean(_ s: String) -> String { scrub(s, secrets: secrets, home: home) }
-        var out = ["Freefall report (no keys, no request text, no screen content)", ""]
+        var out = ["ScreenKing report (no keys, no request text, no screen content)", ""]
         out.append("App: \(f.appVersion)")
         out.append("macOS: \(f.macOS)")
         out.append("Mac: \(f.macModel)")

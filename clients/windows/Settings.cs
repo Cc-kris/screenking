@@ -150,7 +150,7 @@ public sealed class Settings : Form {
         Row(tasks, "执行结果", result);
         Note(tasks, "运行时使用上次保存的设置。快捷键 Esc 连按两次可停止当前任务。");
         var about = Page("关于");
-        Note(about, "ScreenKing 0.2.3 · Windows x64");
+        Note(about, "ScreenKing 0.3.1 · Windows x64");
         Note(about, "密钥与设置由 Windows 当前用户账户加密保存在本机。不会将密钥传给桌面操作客户端。");
         Row(about, "", Actions(ActionButton("清除已保存的配置", delegate {
             if (MessageBox.Show("确定清除本机设置和密钥？", Text, MessageBoxButtons.YesNo,

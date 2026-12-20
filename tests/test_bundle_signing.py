@@ -119,3 +119,12 @@ def test_the_build_output_says_what_it_did_and_how_to_undo_it():
     assert "Undo: make app-adhoc" in text
     assert "Remove the local identity: make forget-signing" in text
     assert "signing: ad hoc. Each rebuild drops macOS permissions" in text
+
+
+def test_dmg_build_does_not_replace_or_leave_a_second_development_app():
+    dmg = (ROOT / "scripts" / "build_dmg.sh").read_text(encoding="utf-8")
+    assert 'OUT="${FREEFALL_BUNDLE_OUT:-build}"' in BUNDLE.read_text(encoding="utf-8")
+    assert 'FREEFALL_BUNDLE_OUT="$STAGE"' in dmg
+    assert '"$ROOT/app/build/ScreenKing.app"' not in dmg
+    assert 'ROOTDIR="$STAGE/dmgroot"' in dmg
+    assert dmg.index('STAGE="$(mktemp -d') < dmg.index("trap '") < dmg.index("FREEFALL_BUNDLE_OUT=")

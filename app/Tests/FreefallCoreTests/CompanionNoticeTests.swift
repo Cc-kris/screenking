@@ -70,11 +70,11 @@ import Testing
         for model in LocalSpeechModel.all.map(Optional.some) + [nil] {
             for whisperServer in [true, false] {
                 let n = CompanionNotice.liveRefused(model: model, whisperServer: whisperServer)
-                #expect(n.short.hasSuffix(": Live is off"), "\(n.short)")  // not cut
+                #expect(n.short.hasSuffix("，云端实时模式未开启"), "\(n.short)")  // not cut
                 #expect(n.short.count <= CompanionNotice.limit)
                 // The bubble shows 4 lines and the card 6: what to do comes first, and it stays short.
-                #expect(n.full.hasPrefix("To use Live, ") && n.full.count <= 200, "\(n.full.count): \(n.full)")
-                if let model { #expect(n.short.hasPrefix(model.name) && n.full.contains("choose Cloud")) }
+                #expect(n.full.hasPrefix("如需使用云端实时模式") && n.full.count <= 200, "\(n.full.count): \(n.full)")
+                if let model { #expect(n.short.hasPrefix(model.name) && n.full.contains("云端识别")) }
             }
         }
     }

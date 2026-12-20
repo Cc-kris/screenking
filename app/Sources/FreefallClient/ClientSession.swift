@@ -372,7 +372,7 @@ public final class ClientSession {
 
     /// How long the brain has to answer session.create.
     var createdTimeout: Double = 10
-    public static let noAnswer = "The brain did not answer in time, so nothing was sent to it."
+    public static let noAnswer = "智能核心未及时响应，因此没有向它发送内容。"
 
     /// session.created arrived. The brain the app started must prove it holds
     /// the owner token first; anything else listening on its port gets no
@@ -381,7 +381,7 @@ public final class ClientSession {
         if let expected = expectedBrainProof {
             guard let proof = c.owner_proof, BrainLaunch.proofsMatch(proof, expected) else {
                 events.log("brain did not prove it is the one this app started; closing")
-                overlay?.model.showError("Another program answered as the brain")
+                overlay?.model.showError(coreText("Another program answered as the brain"))
                 events.disconnected(Self.unverifiedBrain)
                 close()
                 return false
@@ -397,7 +397,7 @@ public final class ClientSession {
         return true
     }
 
-    public static let unverifiedBrain = "Another program is answering on the brain's port and could not prove it is the brain Freefall started. Nothing was sent to it."
+    public static let unverifiedBrain = "端口上的其他程序无法证明自己是 ScreenKing 启动的智能核心，因此没有向它发送内容。"
 
     /// A capturer for this session. A restart (Private mode retry) continues
     /// the numbering: the brain refuses a frame whose seq is not above the
@@ -424,7 +424,7 @@ public final class ClientSession {
                 self?.events.log(e)
                 if e.contains("target app exited") { self?.capturing = false }
                 if e == ScreenCapturer.needsAccessibility {
-                    self?.overlay?.model.showError("Allow Accessibility to share the screen")
+                    self?.overlay?.model.showError(coreText("Allow Accessibility to share the screen"))
                     self?.events.error(ErrorEvent(code: "accessibility", message: e))
                 }
             }
@@ -535,6 +535,7 @@ public final class ClientSession {
 
     public func sendContinuousAudio(_ chunk: Data, seq: UInt32) {
         guard mayTalk, continuousRequested, continuousActive, !stopped, continuousModel != nil else { return }
+        // PCM also arrives during silence. Wait for an accepted user task.
         connection.send(media: MediaFrame(kind: .continuousPCM, ts: clock.now(), seq: seq, payload: chunk))
     }
 
@@ -649,7 +650,7 @@ public final class ClientSession {
     /// frontmost app, so there the shared app must be frontmost. Nil = allowed.
     static func insertRefusal(mode: InputMode, targetApp: String?, targetFrontmost: Bool) -> String? {
         guard let app = targetApp, !app.isEmpty, mode == .drive, !targetFrontmost else { return nil }
-        return "off_target_app: Private mode inserts only into \(app); switch to it and try again"
+        return "off_target_app: 隐私模式只能向 \(app) 输入，请切换到该应用后重试"
     }
 
     /// Start the always-on live session (voice + screen). Audio then goes to
@@ -971,6 +972,9 @@ public final class ClientSession {
             if let s = try? env.payload(SayEvent.self) { say(s.text) }
         case EventType.taskUpdated:
             if let t = try? env.payload(TaskUpdated.self) {
+                if t.state == "active", t.origin == "user", continuousActive {
+                    overlay?.model.clearReply()
+                }
                 if t.state == "done", overlay?.model.state != .error { overlay?.model.set(state: .done) }
                 events.task(t)
             }
@@ -1068,6 +1072,10 @@ public final class ClientSession {
 
     /// A `say` line: the bubble, and the voice unless Live is talking itself.
     func say(_ text: String) {
+        // A free answer drawing and a say line can arrive in the same turn.
+        // Keep ordinary replies in one fixed card instead of rendering a
+        // second copy next to the companion.
+        overlay?.drawing.store.clearAnswerCards()
         overlay?.model.say(text)
         if live == nil, !stopped, !continuousRequested { speaker?.speak(text) }
         events.say(text)
@@ -1185,6 +1193,14 @@ public final class ClientSession {
         }
         let target = config.targetApp
         let free = spec.shape == .answer && spec.nums.isEmpty && element == nil
+        if free {
+            // An unanchored written answer is an ordinary reply. Contextual
+            // answers attached to an element still use the drawing layer.
+            overlay?.drawing.store.clearAnswerCards()
+            overlay?.model.say(spec.text ?? "")
+            done(ExecOutcome(ok: true, via: "overlay", postedAt: clock.now()))
+            return
+        }
         let center = CGPoint(x: place.rect.midX, y: place.rect.midY)
         axWork.async { [weak self] in
             // The window it sits on (it follows that window), and that app's

@@ -318,27 +318,27 @@ struct ChatGPTSignInControls: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Finish signing in on the page Codex opened in your browser.").font(T.callout).foregroundStyle(P.ink2)
-                    Button("Cancel") { state.cancelChatGPTSignIn?() }.buttonStyle(LinkButton())
+                    Text("请在 Codex 打开的浏览器页面中完成登录。").font(T.callout).foregroundStyle(P.ink2)
+                    Button("取消") { state.cancelChatGPTSignIn?() }.buttonStyle(LinkButton())
                 }
                 if let page {
-                    Button("No page opened? Open the sign-in page") { NSWorkspace.shared.open(page) }
+                    Button("未打开页面？打开登录页面") { NSWorkspace.shared.open(page) }
                         .buttonStyle(LinkButton())
                         .help(page.absoluteString)
                 }
             }
         case .failed(let why):
             HStack(spacing: 8) {
-                Text(why).font(T.callout).foregroundStyle(P.cutaway).fixedSize(horizontal: false, vertical: true)
+                Text(zh(why)).font(T.callout).foregroundStyle(P.cutaway).fixedSize(horizontal: false, vertical: true)
                 if state.chatgptSignIn != .missing {
-                    Button("Try again") { state.signInToChatGPT() }.buttonStyle(LinkButton())
+                    Button("重试") { state.signInToChatGPT() }.buttonStyle(LinkButton())
                 }
             }
         case .idle:
             if state.chatgptSignIn.canSignIn {
-                Button("Sign in with ChatGPT") { state.signInToChatGPT() }
+                Button("使用 ChatGPT 登录") { state.signInToChatGPT() }
                     .buttonStyle(SecondaryButton())
-                    .help("Runs codex login for you, then switches Freefall to your ChatGPT plan. Codex opens its sign-in page and keeps its own sign-in; Freefall never sees it.")
+                    .help("Runs codex login for you, then switches ScreenKing to your ChatGPT plan. Codex opens its sign-in page and keeps its own sign-in; ScreenKing never sees it.")
             }
         }
     }

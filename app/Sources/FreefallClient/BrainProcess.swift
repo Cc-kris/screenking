@@ -114,8 +114,7 @@ public final class BrainProcess {
         tokenLock.lock()
         defer { tokenLock.unlock() }
         guard running, let o = owner, o.port != o.requested else { return nil }
-        return "Port \(o.requested) is used by another program (not a Freefall brain), so Freefall's brain "
-            + "listens on \(o.port) this time."
+        return "端口 \(o.requested) 已被其他程序占用（不是 ScreenKing 智能核心），本次智能核心监听端口 \(o.port)。"
     }
 
     private func setOwner(_ value: (token: String, host: String, port: Int, requested: Int)?) {

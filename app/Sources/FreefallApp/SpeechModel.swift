@@ -117,10 +117,10 @@ final class SpeechModels: ObservableObject {
 struct SpeechRecognitionSection: View {
     @ObservedObject var state: AppState
     @StateObject private var models = SpeechModels()
-    @ViewState private var cloudKeyDraft = ""
+    @ViewState private var cloudKeyDraft = KeychainDraft()
 
     var body: some View {
-        Section(header: FormHeader("Speech recognition")) {
+        Section(header: FormHeader("语音识别")) {
             Picker("识别方式", selection: Binding(get: { state.speechModel.isEmpty ? "cloud" : state.speechModel }, set: { value in
                 state.speechModel = value == "cloud" ? "" : value
             })) {
@@ -143,28 +143,26 @@ struct SpeechRecognitionSection: View {
                     Label(KeychainStore.has(account: account) ? "已存入钥匙串" : "尚未设置", systemImage: KeychainStore.has(account: account) ? "checkmark.circle.fill" : "exclamationmark.circle")
                         .foregroundStyle(KeychainStore.has(account: account) ? P.landed : P.cutaway)
                 }
-                if KeychainStore.has(account: account) && cloudKeyDraft.isEmpty {
-                    HStack {
-                        Label("语音密钥已存入钥匙串", systemImage: "checkmark.circle.fill").foregroundStyle(P.landed)
-                        Button("更换") { cloudKeyDraft = " " }
-                    }
+                if KeychainStore.has(account: account) && !cloudKeyDraft.replacing {
+                    Button("更换语音密钥") { cloudKeyDraft.beginReplacement() }
                 } else {
                     HStack {
-                        SecureField("输入 \(account)", text: $cloudKeyDraft)
+                        SecureField("输入 \(account)", text: $cloudKeyDraft.value)
                             .textFieldStyle(.roundedBorder)
                         Button("保存密钥") {
-                            let key = cloudKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if !key.isEmpty && KeychainStore.save(key, account: account) {
-                                cloudKeyDraft = ""
+                            if cloudKeyDraft.save(using: { KeychainStore.save($0, account: account) }) {
                                 state.keySaved(account: account)
                             }
-                        }.disabled(cloudKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }.disabled(!cloudKeyDraft.canSave)
                     }
+                    if cloudKeyDraft.saveFailed { Text("无法保存到钥匙串，请重试。").foregroundStyle(.red) }
                 }
             }
             Text(zh(note)).font(T.callout).foregroundStyle(P.ink2)
         }
         .onAppear { models.refresh() }
+        .onChange(of: state.speechCloudProvider) { _, _ in cloudKeyDraft = KeychainDraft() }
+        .onChange(of: state.speechModel) { _, _ in cloudKeyDraft = KeychainDraft() }
         Section(header: FormHeader("本机语音模型")) {
             if models.available {
                 if models.needsRuntime {
@@ -185,7 +183,7 @@ struct SpeechRecognitionSection: View {
                             rowAction(model)
                         }
                         Text(zh(model.note)).font(T.callout).foregroundStyle(P.ink2)
-                        if case .failed(let why) = models.state(model.id) { Text(why).font(T.callout).foregroundStyle(.red) }
+                        if case .failed(let why) = models.state(model.id) { Text(zh(why)).font(T.callout).foregroundStyle(.red) }
                     }
                 }
             } else {
@@ -216,6 +214,6 @@ struct SpeechRecognitionSection: View {
     var note: String {
         state.speechModel.isEmpty
             ? "录音将发送给所选语音服务商。语言设置会用于转录。"
-            : "语音由所选本机模型识别。建议中文使用 Whisper Turbo，模型约 1.1 GB。按住快捷键说话和本机实时模式都会使用此模型。音频留在本机，识别文字和任务所需的屏幕内容会发送给所选任务模型。"
+            : "语音由所选本机模型识别。建议中文使用 Whisper Turbo，模型约 1.1 GB。按住快捷键说话和本地实时模式都会使用此模型。音频留在本机，识别文字和任务所需的屏幕内容会发送给所选任务模型。"
     }
 }

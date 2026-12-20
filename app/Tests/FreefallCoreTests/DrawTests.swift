@@ -177,7 +177,10 @@ import Testing
         #expect(it.progress(at: 10, reduceMotion: true) == 1)  // Reduce Motion: drawn at once
         let kept = item(keep: true)
         #expect(kept.keep && kept.opacity(at: 1e6) == 1)
-        #expect(item(.answer).keep)  // the answer stays until dismissed
+        let answer = item(.answer)
+        #expect(!answer.keep)  // ordinary answers expire after 30 seconds
+        #expect(!answer.gone(at: 30.44))
+        #expect(answer.gone(at: 31.26))
     }
 }
 

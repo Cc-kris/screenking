@@ -99,7 +99,20 @@ def _config_from_args(args) -> Config:
         "pointer": getattr(args, "pointer", None),
     }
     extra = {"app_provider": args.app_provider} if getattr(args, "app_provider", None) else {}
+    custom_base = getattr(args, "custom_base_url", None)
+    if custom_base is not None:
+        from .providers.custom import VENDORS, configure
+
+        # The endpoint and both model names are one saved app profile. Do not
+        # silently use a model from a different gateway in an old config file.
+        if not overrides["provider"] and split_spec(extra.get("app_provider", ""))[0] in VENDORS:
+            overrides["provider"] = extra["app_provider"]
     cfg = load_config(getattr(args, "config", None), overrides, **extra)
+    if custom_base is not None:
+        try:
+            configure(cfg, custom_base)
+        except ValueError:
+            raise SystemExit("无效的自定义模型服务地址") from None
     from .audio.stt import normalize_language
 
     try:
@@ -1850,6 +1863,10 @@ def cmd_serve(args):
     if not 0 <= args.port <= 65535:
         print(f"error: port must be 0-65535, got {args.port}", file=sys.stderr)
         return 2
+    # Some DNS proxies synthesize addresses even for invalid host names.
+    if any(ch.isspace() for ch in args.host):
+        print(f"error: cannot listen on {args.host}:{args.port}: invalid host", file=sys.stderr)
+        return 2
     print(
         f"brain listening on ws://{args.host}:{args.port}/v1/session (provider={cfg.provider} decider={cfg.decider})",
         flush=True,
@@ -1858,7 +1875,7 @@ def cmd_serve(args):
         asyncio.run(serve(args.host, args.port, cfg))
     except OSError as exc:
         # 48 on macOS, 98 on Linux; Windows sockets report WSAEADDRINUSE (10048).
-        if exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", None)):
+        if exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", 10048)):
             check = f"netstat -ano | findstr :{args.port}" if sys.platform == "win32" else f"lsof -i :{args.port}"
             print(
                 f"error: port {args.port} is already in use. Another brain may be running "

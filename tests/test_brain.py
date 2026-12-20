@@ -82,6 +82,16 @@ def test_target_decider_sees_the_newest_frame():
     assert decide.await_args.kwargs["images"] == [newest]
 
 
+def test_app_client_plain_reply_skips_task_completion_verifier():
+    brain, _, _, decider = make('done "The page explains the button."\n', app_client=True)
+    with patch.object(brain, "_verify_done", wraps=brain._verify_done) as verify:
+        result = asyncio.run(brain.run("What does this button do?"))
+    assert result.status == "done"
+    assert result.summary == "The page explains the button."
+    verify.assert_not_awaited()
+    assert not decider.calls
+
+
 def test_commands_dispatch_while_model_is_still_streaming():
     script = "click 10 10\n" + "x" * 200 + '\ndone "ok"\n'
     brain, provider, backend, _ = make(script, delay=0.005)
@@ -300,8 +310,23 @@ def test_step_done_timeout_does_not_report_success_or_repeat_an_action():
     _screen_moves_after_each_action(brain)  # the click selected the row
     result = asyncio.run(brain.run("select the row"))
     assert result.status == "unverified" and result.verified_p is None
-    assert result.summary == "selected" and "step_done" in result.error
+    assert result.summary == "selected" and result.error == "step_done failed (TimeoutError)"
     assert len(provider.calls) == 1 and len(clicks(backend)) == 1
+
+
+def test_only_custom_final_verification_gets_a_longer_deadline(monkeypatch):
+    from freefall.decide.base import step_done
+
+    limits = []
+    original = asyncio.timeout
+    monkeypatch.setattr(asyncio, "timeout", lambda delay: limits.append(delay) or original(delay))
+    brain, _, _, checker = make('done "ready"\n')
+    checker.name = "structured:custom-chat:judge"
+    asyncio.run(brain._decide([step_done()], text="preview"))
+    asyncio.run(brain._decide([step_done()], text="verify", final_check=True))
+    checker.name = "fake"
+    asyncio.run(brain._decide([step_done()], text="verify", final_check=True))
+    assert limits == [8, 30, 8]
 
 
 def test_missing_step_done_probability_is_unverified():

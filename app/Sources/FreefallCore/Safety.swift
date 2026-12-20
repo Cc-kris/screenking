@@ -53,7 +53,7 @@ public struct ObservedInput: Equatable, Sendable {
     public enum Kind: String, Sendable { case keyDown, keyUp, flagsChanged, mouseDown, mouseUp, mouseMove, mouseDrag, scroll }
     public var kind: Kind
     public var keyCode: UInt16?
-    /// kCGEventSourceUserData of the event; Freefall tags its own events.
+    /// kCGEventSourceUserData of the event; ScreenKing tags its own events.
     public var userData: Int64
     public var time: Double
     /// Pointer location (Quartz global points) for mouse events, when known.
@@ -81,31 +81,24 @@ public struct ObservedInput: Equatable, Sendable {
 ///
 /// - Agent-tagged events are ignored.
 /// - Esc twice within 1 s: `.killAll` (NACK scope "escape").
-/// - Keyboard input can still take over a running task. Mouse movement and
-///   mouse buttons are ignored while a task is running so an accidental trackpad
-///   touch cannot interrupt or create a fake held-button state.
+/// - Keyboard input can still take over a running task. Mouse input is ignored
+///   while a task is running.
 /// - A `flagsChanged` event whose modifier state equals the last known one
 ///   changes nothing and is ignored. Keyboard remappers such as
 ///   Karabiner-Elements post such untagged events when the frontmost app
 ///   changes (#371). A real modifier press or release changes the state and
-///   interrupts like any other key.
-/// - Plain mouse motion interrupts only past `moveThreshold` events inside
-///   `moveWindow` seconds, so a bumped trackpad does not stop a task, and,
-///   when `minTravel` is above 0, only once that motion covers `minTravel`
-///   points in a straight line (the pointer tolerance, `PointerTolerance`).
+///   interrupts when the modifier state changes.
+/// - Mouse input never interrupts a running task. Keyboard input takes over,
+///   and Esc twice stops it explicitly.
 public struct InputArbiter: Sendable {
     public enum Decision: Equatable, Sendable { case ignore, interrupt, killAll }
 
     public var killSwitch = KillSwitch()
     public var moveThreshold = 3
     public var moveWindow = 0.25
-    /// Straight-line travel (points) from the oldest motion event inside the
-    /// window to the newest one before motion counts; 0 = any distance.
-    /// Without locations on the events the count alone decides.
+    /// Retained for settings compatibility. Mouse motion no longer interrupts.
     public var minTravel = 0.0
-    /// ScreenKing keeps a running task independent of incidental pointer
-    /// movement and clicks. Keyboard input and the explicit Esc stop remain
-    /// available. Tests and other clients can retain the older takeover rule.
+    /// Kept for source compatibility. Mouse events are ignored while busy.
     public var ignoreMouseWhileBusy = false
     private var moves: [(time: Double, x: Double?, y: Double?)] = []
     public private(set) var lastUserInput: Double?
@@ -144,13 +137,13 @@ public struct InputArbiter: Sendable {
         }
         lastUserInput = e.time
         guard agentBusy else { return .ignore }
-        if ignoreMouseWhileBusy {
-            switch e.kind {
-            case .mouseDown, .mouseUp, .mouseMove, .mouseDrag, .scroll:
-                return .ignore
-            default:
-                break
-            }
+        // ScreenKing ignores mouse input while a task is running. Keyboard
+        // input can take over, while Esc twice always stops all work.
+        switch e.kind {
+        case .mouseDown, .mouseUp, .mouseMove, .mouseDrag, .scroll:
+            return .ignore
+        default:
+            break
         }
         switch e.kind {
         case .keyDown, .mouseDown, .scroll, .mouseDrag, .flagsChanged:
@@ -170,20 +163,13 @@ public struct InputArbiter: Sendable {
     public func idleFor(now: Double) -> Double { lastUserInput.map { now - $0 } ?? .infinity }
 }
 
-/// How much pointer motion counts as "you took control" (Settings > Safety).
+/// Pointer sensitivity retained for compatibility with saved settings.
 /// Gamepad and assistive pointers (head pointers, joysticks, eye trackers)
-/// drift and jitter by themselves, which Standard can read as a takeover.
+/// drift and jitter by themselves.
 ///
-/// - `standard` (default): 3 motion events within 0.25 s, any distance:
-///   exactly the rule before this setting existed.
-/// - `sensitive`: 2 motion events within 0.25 s.
-/// - `assistive`: 3 motion events within 0.5 s that also travel at least
-///   48 points in a straight line, so drift and jitter in place never stop a
-///   task while a deliberate move (about 100 points a second or faster) does.
-///
-/// Only motion changes: a click, key, scroll or drag by the user interrupts
-/// in every tolerance, and Esc twice always stops everything. Drive and
-/// Dry-run use the chosen tolerance; Background keeps Standard
+/// Mouse movement, clicks, scrolling, and drags never interrupt a running
+/// task. Keyboard input can take over, and Esc twice always stops everything.
+/// The saved tolerance remains for compatibility with older clients.
 /// (`effective(for:)`).
 public enum PointerTolerance: String, CaseIterable, Codable, Sendable {
     case sensitive, standard, assistive
@@ -202,9 +188,9 @@ public enum PointerTolerance: String, CaseIterable, Codable, Sendable {
 
     public var note: String {
         switch self {
-        case .sensitive: return "The smallest pointer move stops a task."
-        case .standard: return "A short pointer move stops a task."
-        case .assistive: return "For gamepad, head and other assistive pointers: drift is ignored, a deliberate move still stops a task."
+        case .sensitive: return "鼠标移动不会中断正在执行的任务。按下键盘按键可以接管，连按两次 Esc 可随时停止。"
+        case .standard: return "鼠标移动和点击不会中断正在执行的任务。键盘输入可以接管，连按两次 Esc 可随时停止。"
+        case .assistive: return "辅助指针的轻微移动和鼠标操作不会中断任务。键盘输入可以接管，连按两次 Esc 可随时停止。"
         }
     }
 

@@ -76,7 +76,8 @@ public enum BrainLaunch {
                        "openai": "OPENAI_API_KEY"][liveVendor]
         var out: [String] = []
         let speechKey = ["openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"][speechProvider]
-        for a in [provider(named: name).keyAccount, liveKey, speechKey, "OPENAI_API_KEY"].compactMap({ $0 }) where !out.contains(a) {
+        let checkerKey = name == "Custom" ? nil : "OPENAI_API_KEY"
+        for a in [provider(named: name).keyAccount, liveKey, speechKey, checkerKey].compactMap({ $0 }) where !out.contains(a) {
             out.append(a)
         }
         return out
@@ -146,21 +147,21 @@ public enum BrainLaunch {
     /// would start. That program gets no session.
     public static func foreignListenerNote(url: String) -> String {
         let place = localEndpoint(url).map { "port \($0.port)" } ?? "the brain's port"
-        return "A Freefall brain this app did not start is using \(place), so Freefall did not connect to it. "
+        return "A ScreenKing brain this app did not start is using \(place), so ScreenKing did not connect to it. "
             + "Quit that brain, or to use a brain you started yourself, turn off Start the brain automatically "
             + "in Settings > Brain."
     }
 
     /// The brain URL's port and the next `count` are all held by other programs.
     public static func portsTakenMessage(port: Int, count: Int) -> String {
-        "Port \(port) and the next \(count) are used by other programs (not a Freefall brain), so Freefall's brain "
+        "Port \(port) and the next \(count) are used by other programs (not a ScreenKing brain), so ScreenKing's brain "
             + "could not start. Quit one of them (to see which: lsof -nP -iTCP:\(port) -sTCP:LISTEN), "
             + "or set another port in Settings > Brain."
     }
 
     /// What the app says when auto-start is on but the brain it started is
     /// not there to prove itself; it opens no session then.
-    public static let ownBrainMissingNote = "The brain Freefall started is not running, so Freefall did not connect. Retry, "
+    public static let ownBrainMissingNote = "The brain ScreenKing started is not running, so ScreenKing did not connect. Retry, "
         + "or to use a brain you started yourself, turn off Start the brain automatically in Settings > Brain."
 
     /// Constant-time comparison of two proofs.
@@ -185,9 +186,9 @@ public enum BrainLaunch {
     /// in the app are not pushed to it.
     public static func externalBrainNote(brainURL: String, provider name: String, keySaved: Bool) -> String {
         let p = provider(named: name)
-        var note = zhFormat("Using the brain already running at %@.", brainURL)
+        var note = "正在使用已运行于 \(brainURL) 的智能核心。"
         if let account = p.keyAccount, keySaved {
-            note += zhFormat(" Your %@ key is saved in Freefall, but this brain was started outside the app and uses its own environment (%@).", zh(p.name), account)
+            note += " ScreenKing 已保存 \(p.name) 密钥，但此智能核心由本应用外部启动，使用自己的环境变量（\(account)）。"
         }
         return note
     }
@@ -280,14 +281,14 @@ public enum BrainLaunch {
 
     /// What to run once before the Local model works: the exact `ollama pull`
     /// for the model that will be used (the default when the field is empty).
-    /// Freefall never downloads it, so the onboarding names the command.
+    /// ScreenKing never downloads it, so the onboarding names the command.
     public static func localPullHint(model: String) -> String {
         let m = model.trimmingCharacters(in: .whitespacesAndNewlines)
         let local = provider(named: "Local")
         let name = m.isEmpty ? local.defaultModel : m
         let size = name == local.defaultModel ? " (a 3.3 GB download)" : ""
         return "Ollama on this Mac. No key, no cloud. Install Ollama, then run ollama pull \(name) once in "
-            + "Terminal\(size). Freefall never downloads it for you."
+            + "Terminal\(size). ScreenKing never downloads it for you."
     }
 
     /// "OpenRouter" + "google/gemini-3.1-flash-lite" -> "openrouter:google/gemini-3.1-flash-lite".
@@ -456,7 +457,7 @@ public enum BrainLaunch {
     }
 
     public static let notInstalledMessage =
-        "Freefall could not find its brain. In the Freefall folder, run: make app"
+        "ScreenKing could not find its brain. In the ScreenKing folder, run: make app"
 
     /// Turn the tail of the brain's log into one plain sentence. `bundled`:
     /// the brain shipped inside the app, so the fix is a fresh download, not
@@ -465,24 +466,24 @@ public enum BrainLaunch {
         let t = logTail
         if bundled && (t.contains("No module named") || t.contains("ModuleNotFoundError")
             || t.contains("Library not loaded") || t.contains("code signature")) {
-            return zh("Freefall's built-in brain is damaged. Download Freefall again and replace the app.")
+            return coreText("ScreenKing's built-in brain is damaged. Download ScreenKing again and replace the app.")
         }
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return zh("The brain's Python setup is incomplete. In the Freefall folder, run: make app")
+            return coreText("The brain's Python setup is incomplete. In the ScreenKing folder, run: make app")
         }
         if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
-            return zhFormat("Port %@ is taken by another program. Quit it, or change the brain URL in Settings.", String(port))
+            return coreFormat("Port %@ is taken by another program. Quit it, or change the brain URL in Settings.", String(port))
         }
         if t.contains("must be private") {
-            return zh("The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall")
+            return coreText("The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall")
         }
         if t.contains("requires a different Python") || t.contains("SyntaxError") {
-            return zh("The brain needs Python 3.11 or newer. Run: make app")
+            return coreText("The brain needs Python 3.11 or newer. Run: make app")
         }
         let last = t.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.last { !$0.isEmpty }
         if let last, !last.isEmpty {
-            return zhFormat("The brain stopped: %@", String(last.prefix(160)))
+            return coreFormat("智能核心已停止：%@", String(last.prefix(160)))
         }
-        return zh("The brain did not start. See ~/Library/Logs/Freefall/brain.log")
+        return coreText("智能核心未启动，请查看 ~/Library/Logs/Freefall/brain.log")
     }
 }

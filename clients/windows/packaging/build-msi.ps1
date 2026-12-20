@@ -3,7 +3,7 @@
   Build the ScreenKing MSI for Windows x64: the client and the bundled brain.
 
 .DESCRIPTION
-  1. cargo build --locked --release of freefall-windows.
+  1. cargo build --locked --release of screenking-windows.
   2. The python.org Windows embeddable Python (pinned version and SHA-256
      below). Its python.exe, DLLs and .pyd files are signed by the Python
      Software Foundation, so Windows Smart App Control (signed or reputable
@@ -58,7 +58,7 @@ Write-Host "1/4 client (release)"
 $CargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME ".cargo" }
 $PreviousRustFlags = $env:RUSTFLAGS
 try {
-  $env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$Root=freefall --remap-path-prefix=$CargoHome=cargo"
+  $env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$Root=screenking --remap-path-prefix=$CargoHome=cargo"
   cargo build --locked --release --manifest-path (Join-Path $Root "clients\Cargo.toml") -p freefall-windows --bin freefall-windows
   if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
 } finally {
@@ -67,23 +67,6 @@ try {
 Copy-Item -LiteralPath (Join-Path $Root "clients\target\release\freefall-windows.exe") -Destination (Join-Path $Stage "bin")
 & $HostPython -I (Join-Path $Root "scripts\ci\check_msi.py") imports (Join-Path $Stage "bin\freefall-windows.exe")
 if ($LASTEXITCODE -ne 0) { throw "the client needs a Visual C++ runtime DLL (see above)" }
-
-Write-Host "Building and testing the Windows settings application"
-$Framework = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319"
-$Settings = Join-Path $Stage "ScreenKing.exe"
-$Speech = Join-Path $Framework "WPF\System.Speech.dll"
-if (-not (Test-Path -LiteralPath $Speech)) {
-  $Speech = (Get-ChildItem -LiteralPath "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\System.Speech" -Recurse -Filter System.Speech.dll |
-    Select-Object -First 1).FullName
-}
-& (Join-Path $Framework "csc.exe") /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
-  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll `
-  /reference:System.Security.dll "/reference:$Speech" "/out:$Settings" (Join-Path $Root "clients\windows\Settings.cs")
-if ($LASTEXITCODE -ne 0) { throw "Windows settings build failed" }
-$Test = Start-Process -FilePath $Settings -ArgumentList "--self-test" -PassThru
-if (-not $Test.WaitForExit(30000)) { $Test.Kill(); throw "Windows settings self-test timed out" }
-if ($Test.ExitCode -ne 0) { throw "Windows settings self-test failed: $($Test.ExitCode)" }
-Write-Host "Windows settings and DPAPI self-test passed"
 
 Write-Host "Building and testing the Windows settings application"
 $Framework = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319"
@@ -326,7 +309,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $Tools "wix.exe"))) {
   if ($LASTEXITCODE -ne 0) { throw "cannot install WiX $WixVersion" }
 }
 $Wix = Join-Path $Tools "wix.exe"
-$Msi = Join-Path $Out "Freefall-$Version-x64.msi"
+$Msi = Join-Path $Out "ScreenKing-$Version-x64.msi"
 # The UI extension (license, progress and last pages), pinned to the WiX
 # version, in a cache under out\ (wix reads .wix\extensions in the current
 # folder) so no extension from this machine's global cache is used.

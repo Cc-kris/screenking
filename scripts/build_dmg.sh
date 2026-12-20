@@ -60,14 +60,15 @@ step "Release plan: $MODE ($WHY)"
 [ "$MODE" != error ] || fail "$WHY"
 
 # ---------------------------------------------------------------- app
-step "Freefall.app (release build)"
-# Never a local identity in a DMG for other Macs: ad hoc, or FREEFALL_SIGN_ID.
-FREEFALL_CONFIG=release FREEFALL_SIGNING=adhoc FREEFALL_LOCAL_SIGN=0 "$ROOT/app/scripts/bundle.sh"
+step "ScreenKing.app (release build)"
+# Build away from the developer's stable-signed app. LaunchServices indexes
+# leftover .app copies, even under build/, and may reopen the wrong one.
 mkdir -p "$WORK" "$DIST"
-STAGE="$WORK/stage"
-rm -rf "$STAGE"
-mkdir -p "$STAGE"
-ditto "$ROOT/app/build/ScreenKing.app" "$STAGE/ScreenKing.app"
+STAGE="$(mktemp -d "$(cd "$WORK" && pwd -P)/.bundle.XXXXXXXX")"
+trap 'rm -rf "$STAGE"' EXIT
+trap 'exit 1' HUP INT TERM
+# Never a local identity in a DMG for other Macs: ad hoc, or FREEFALL_SIGN_ID.
+FREEFALL_BUNDLE_OUT="$STAGE" FREEFALL_CONFIG=release FREEFALL_SIGNING=adhoc FREEFALL_LOCAL_SIGN=0 "$ROOT/app/scripts/bundle.sh"
 APP="$STAGE/ScreenKing.app"
 # Debug symbols carry this machine's build paths (object files, home folder):
 # strip them before signing. check_dmg.sh greps the result for the build root.
@@ -106,13 +107,13 @@ fi
 
 # ---------------------------------------------------------------- dmg
 step "ScreenKing.dmg"
-ROOTDIR="$WORK/dmgroot"
-rm -rf "$ROOTDIR" "$DMG"
+ROOTDIR="$STAGE/dmgroot"
 mkdir -p "$ROOTDIR"
-ditto "$APP" "$ROOTDIR/ScreenKing.app"
+mv "$APP" "$ROOTDIR/ScreenKing.app"
 ln -s /Applications "$ROOTDIR/Applications"
 hdiutil create -quiet -volname ScreenKing -srcfolder "$ROOTDIR" -fs APFS -format ULMO -ov "$DMG"
-rm -rf "$ROOTDIR"
+rm -rf "$STAGE"
+trap - EXIT HUP INT TERM
 if [ -n "$IDENTITY" ]; then
   codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 fi

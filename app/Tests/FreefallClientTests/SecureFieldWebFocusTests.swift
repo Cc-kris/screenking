@@ -435,7 +435,7 @@ import FreefallCore
         #expect(m.verdict(.app(42)) == .hold(.webPageHidden))
         #expect(m.verdict(.screen(front: nil)) == .hold(.webPageHidden))
         let text = SecureFieldMask.Hold.webPageHidden.overlayText
-        #expect(text.contains("can't see this page's content") && !text.contains("Click into"))
+        #expect(text.contains("无法读取网页内容") && !text.contains("点按"))
     }
 
     @Test func framesNestedPastTheLimitAreUnknown() {
@@ -660,9 +660,9 @@ import FreefallCore
                                            .webPageHidden]
         #expect(Set(all.map(\.overlayText)).count == all.count)
         for hold in all {
-            #expect(hold.overlayText.contains("a password field") == (hold == .noBounds), "\(hold)")
+            #expect(hold.overlayText.contains("密码输入框") == (hold == .noBounds), "\(hold)")
         }
-        #expect(SecureFieldMask.Hold.webFieldUnknown.overlayText.contains("Click into the page"))
+        #expect(SecureFieldMask.Hold.webFieldUnknown.overlayText.contains("点按网页"))
     }
 
     // MARK: The flipped list survives a crash (S5)

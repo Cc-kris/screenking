@@ -32,7 +32,8 @@ struct CustomModels: Codable, Equatable, Sendable {
             !$0.isEmpty && $0.count <= 256 && $0.rangeOfCharacter(from: .controlCharacters) == nil
         }
     }
-    var arguments: [String] { ["--custom-base-url", url, "--decider", "structured:\(vendor):\(aux)"] }
+    var deciderSpec: String { "structured:\(vendor):\(aux)" }
+    var arguments: [String] { ["--custom-base-url", url, "--decider", deciderSpec] }
     var spec: String { "\(vendor):\(main)" }
 
     struct Reply: Decodable, Sendable {
@@ -136,7 +137,7 @@ struct CustomModelEditor: View {
                     }
                 }.buttonStyle(.borderedProminent)
             }
-            if !note.isEmpty { Text(note).font(.callout).foregroundStyle(failed ? Color.red : P.ink2).fixedSize(horizontal: false, vertical: true) }
+            if !note.isEmpty { Text(zh(note)).font(.callout).foregroundStyle(failed ? Color.red : P.ink2).fixedSize(horizontal: false, vertical: true) }
         }
         .textFieldStyle(.roundedBorder).disabled(busy)
         .onAppear { draft = state.custom }

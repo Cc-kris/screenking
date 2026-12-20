@@ -13,7 +13,7 @@ public final class UserInputTap {
     /// Whether the session is planning or running a command the user can interrupt.
     public var agentBusy: () -> Bool = { false }
     /// The app's task runner should not be interrupted by an accidental mouse
-    /// event. Two user Esc presses still go through the kill switch.
+    /// or click. A keyboard stop and two user Esc presses still work.
     public var ignoreMouseWhileBusy = false {
         didSet { arbiter.ignoreMouseWhileBusy = ignoreMouseWhileBusy }
     }

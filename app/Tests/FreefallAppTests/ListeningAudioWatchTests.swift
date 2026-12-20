@@ -159,11 +159,11 @@ private func watchState(_ mic: FakeMic) -> AppState {
     state.startListening()
     #expect(!state.listening)
     #expect(state.overlay.model.state == .error)
-    #expect(state.overlay.model.labelText == "Microphone unavailable")
+    #expect(state.overlay.model.labelText == "麦克风不可用")
 
     now += 5
     state.checkMicrophoneAudio()
-    #expect(state.overlay.model.labelText == "Microphone unavailable")
+    #expect(state.overlay.model.labelText == "麦克风不可用")
 }
 
 // MARK: - Live

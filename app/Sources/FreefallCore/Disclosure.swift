@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Freefall tells people about the data it sends, and to whom. Pure, so
+/// What ScreenKing tells people about the data it sends, and to whom. Pure, so
 /// the wording is tested and the same in onboarding, the popover and the
 /// menu bar.
 public enum Disclosure {
@@ -51,7 +51,8 @@ public enum Disclosure {
         if provider == "Custom" { return "Custom model service" }
         guard let company = company(vendor: BrainLaunch.provider(named: provider).vendor) else { return nil }
         guard let model, let routed = modelCompany(model), routed != company else { return company }
-        return zhFormat("%@ (%@ model)", company, routed)
+        // Consent compares this identifier with the one reported by the brain.
+        return "\(company) (\(routed) model)"
     }
 
     /// Brain specs that send nothing anywhere: the offline safety checks, the
@@ -90,7 +91,7 @@ public enum Disclosure {
         return company
     }
 
-    /// Who receives data while Freefall runs: the planner's company (with the
+    /// Who receives data while ScreenKing runs: the planner's company (with the
     /// model's company when a router forwards it), the Live model's (pass it
     /// only while Live is on), and OpenAI when its key is saved
     /// (push-to-talk speech-to-text and the safety check).
@@ -220,9 +221,15 @@ public enum Disclosure {
     public static func list(_ names: [String]) -> String {
         switch names.count {
         case 0: return ""
-        case 1: return names[0]
-        default: return names.dropLast().joined(separator: ", ") + zh(" and ") + names[names.count - 1]
+        case 1: return displayName(names[0])
+        default: return names.dropLast().map(displayName).joined(separator: ", ") + coreText(" and ") + displayName(names[names.count - 1])
         }
+    }
+
+    private static func displayName(_ name: String) -> String {
+        if name == "an unknown speech-to-text service" { return coreText(name) }
+        guard name.hasSuffix(" model)"), let split = name.range(of: " (") else { return name }
+        return coreFormat("%@ (%@ model)", String(name[..<split.lowerBound]), String(name[split.upperBound...].dropLast(7)))
     }
 
     /// The first-run screen, shown once before any frame is sent. With
@@ -230,21 +237,22 @@ public enum Disclosure {
     /// With memory on (the default) it also says what memory sends.
     public static func firstRun(recipients: [String], voiceLocal: Bool = false, memoryOn: Bool = false) -> String {
         guard !recipients.isEmpty else {
-            let base = zh("Freefall reads your screen, your voice and the text of the app you are using on this Mac only, while it is running.")
+            let base = coreText("ScreenKing reads your screen, your voice and the text of the app you are using on this Mac only, while it is running.")
             return memoryOn ? base + " " + memoryLocal : base
         }
         let base = voiceLocal
-            ? zhFormat("Freefall sends your screen and the text of the app you are using to %@, while it is running. Your voice stays on this Mac.", list(recipients))
-            : zhFormat("Freefall sends your screen, your voice and the text of the app you are using to %@, while it is running.", list(recipients))
+            ? coreFormat("ScreenKing sends your screen and the text of the app you are using to %@, while it is running. Your voice stays on this Mac.", list(recipients))
+            : coreFormat("ScreenKing sends your screen, your voice and the text of the app you are using to %@, while it is running.", list(recipients))
         return memoryOn ? base + " " + memorySent : base
     }
 
-    static let voiceStays = zh("; your voice stays on this Mac")
+    static let voiceStays = Bundle.main.bundleIdentifier == "ai.freefall.app"
+        ? coreText(", your voice stays on this Mac") : coreText("; your voice stays on this Mac")
 
     /// Push to talk's last speech path (FreefallClient/OnDeviceSpeech.swift),
     /// shown under the first-run text: it sends nothing, so it adds no company.
-    public static let onDeviceSpeech =
-        "If your speech setting cannot turn a push to talk into text, Apple's speech recognition does it on this Mac. Nothing is sent for that."
+    public static let onDeviceSpeech = coreText(
+        "If your speech setting cannot turn a push to talk into text, Apple's speech recognition does it on this Mac. Nothing is sent for that.")
 
     /// Who receives per-app notes: the planner only (they go into its prompt),
     /// named as in `recipients`; for the Local model, its server when that is
@@ -257,15 +265,15 @@ public enum Disclosure {
     /// Per-app notes (Settings > Privacy), in "What leaves your Mac" and the notes section.
     public static func appNotesLine(recipient: String?) -> String {
         guard let recipient else {
-            return zh("Notes for one app stay on this Mac: the model you picked runs here.")
+            return coreText("Notes for one app stay on this Mac: the model you picked runs here.")
         }
-        return zhFormat("Notes for one app go to %@ with requests while that app is the one Freefall works in or the one in front.", recipient)
+        return coreFormat("Notes for one app go to %@ with requests while that app is the one ScreenKing works in or the one in front.", recipient)
     }
 
     /// Memory (Settings > Privacy), when the model is remote.
-    public static let memorySent = zh("Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.freefall.")
+    public static let memorySent = coreText("Memory is on: your requests also carry a short list of your recent tasks and stated preferences, kept only on this Mac in ~/.freefall.")
     /// Memory with a model on this Mac: nothing leaves it.
-    public static let memoryLocal = zh("Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.freefall.")
+    public static let memoryLocal = coreText("Memory is on: your recent tasks and stated preferences stay on this Mac in ~/.freefall.")
 
     /// The first-run screen for the current setup. The Live model's company
     /// is named only while Live is on: with Live off nothing goes to it, so
@@ -323,22 +331,22 @@ public enum Disclosure {
 
     /// The extra line when the disclosure is shown again: who is new.
     public static func newRecipientsLine(_ new: [String]) -> String? {
-        new.isEmpty ? nil : zhFormat("New since you last agreed: %@.", list(new))
+        new.isEmpty ? nil : coreFormat("New since you last agreed: %@.", list(new))
     }
 
     /// The line under it, next to the Private mode link.
-    public static let privateModeHint = zh("Private mode sends only the windows of one app you pick.")
+    public static let privateModeHint = coreText("Private mode sends only the windows of one app you pick.")
 
-    /// The menu-bar line. While Freefall works on something (a task, push to
+    /// The menu-bar line. While ScreenKing works on something (a task, push to
     /// talk, Live): "Screen → OpenAI", "Safari → OpenAI, Google". While idle
     /// frames stay with the brain on this Mac until you ask: "Shared with
     /// OpenAI when you ask".
     public static func menuBarTitle(capture: CaptureMode, targetApp: String?, recipients: [String], active: Bool = true) -> String {
         let app = targetApp.flatMap { $0.isEmpty ? nil : $0 }
-        if capture == .app && app == nil { return zh("Private: no app picked") }
-        if recipients.isEmpty { return zh("Stays on this Mac") }
-        guard active else { return zhFormat("Shared with %@ when you ask", list(recipients)) }
-        return "\(capture == .screen ? zh("Screen") : app ?? "") → \(recipients.joined(separator: ", "))"
+        if capture == .app && app == nil { return coreText("Private: no app picked") }
+        if recipients.isEmpty { return coreText("Stays on this Mac") }
+        guard active else { return coreFormat("Shared with %@ when you ask", list(recipients)) }
+        return "\(capture == .screen ? coreText("Screen") : app ?? "") → \(recipients.map(displayName).joined(separator: ", "))"
     }
 
     /// The indicator sentence (tooltip, popover, Settings): what is sent, and
@@ -348,18 +356,22 @@ public enum Disclosure {
         let stays = voiceLocal ? voiceStays : ""
         switch capture {
         case .screen:
-            if recipients.isEmpty { return zh("Your screen, voice and app text stay on this Mac") }
+            if recipients.isEmpty { return coreText("Your screen, voice and app text stay on this Mac") }
             if voiceLocal {
-                return active ? zhFormat("Sending your screen and app text to %@%@", list(recipients), stays)
-                    : zhFormat("Shared with %@ when you ask: your screen and app text%@", list(recipients), stays)
+                return active ? coreFormat("Sending your screen and app text to %@%@", list(recipients), stays)
+                    : coreFormat("Shared with %@ when you ask: your screen and app text%@", list(recipients), stays)
             }
-            return active ? zhFormat("Sending your screen, voice and app text to %@", list(recipients))
-                : zhFormat("Shared with %@ when you ask: your screen, voice and app text", list(recipients))
+            return active ? coreFormat("Sending your screen, voice and app text to %@", list(recipients))
+                : coreFormat("Shared with %@ when you ask: your screen, voice and app text", list(recipients))
         case .app:
-            guard let app = targetApp, !app.isEmpty else { return zh("Private mode: pick an app to share in Settings") }
-            if recipients.isEmpty { return zhFormat("Private: only %@, and it stays on this Mac", app) }
-            return active ? zhFormat("Private: sending only %@ to %@%@", app, list(recipients), stays)
-                : zhFormat("Private: %@ only, shared with %@ when you ask%@", app, list(recipients), stays)
+            guard let app = targetApp, !app.isEmpty else { return coreText("Private mode: pick an app to share in Settings") }
+            if recipients.isEmpty { return coreFormat("Private: only %@, and it stays on this Mac", app) }
+            if Bundle.main.bundleIdentifier == "ai.freefall.app" {
+                return active ? "隐私模式 · 仅将 \(app) 共享给 \(list(recipients))\(voiceLocal ? "，语音仅在本机处理" : "")."
+                    : "隐私模式 · 发出指令时仅将 \(app) 共享给 \(list(recipients))\(voiceLocal ? "，语音仅在本机处理" : "")."
+            }
+            return active ? coreFormat("Private: sending only %@ to %@%@", app, list(recipients), stays)
+                : coreFormat("Private: %@ only, shared with %@ when you ask%@", app, list(recipients), stays)
         }
     }
 }

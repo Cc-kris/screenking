@@ -92,7 +92,7 @@ public struct Shortcut: Codable, Equatable, Hashable, Sendable {
         }
         let parts = mods + [Self.keyName(keyCode)]
         if parts.count == 1 { return parts[0] }
-        return parts.dropLast().joined(separator: ", ") + " and " + parts.last!
+        return parts.dropLast().joined(separator: ", ") + coreText(" and ") + parts.last!
     }
 
     static let named: [UInt16: String] = [
@@ -119,7 +119,7 @@ public struct Shortcut: Codable, Equatable, Hashable, Sendable {
 
 /// What macOS itself holds on this Mac. With more than one keyboard input
 /// source, macOS switches the source on ⌃Space (and ⌃⌥Space), which is also
-/// Freefall's talk shortcut: holding it then changes the keyboard layout
+/// ScreenKing's talk shortcut: holding it then changes the keyboard layout
 /// instead of talking. Pure: the caller reads the two preference values.
 public enum SystemShortcuts {
     /// The talk shortcut on a Mac where macOS holds ⌃Space: hold ⌃⇧Space.
@@ -170,12 +170,12 @@ public enum SystemShortcuts {
 
     /// Shown in the popover on the launch where a saved ⌃Space was changed.
     public static func movedNote(from old: Shortcut = Shortcut.defaultTalk, to new: Shortcut = fallbackTalk) -> String {
-        "Your talk shortcut is now \(new.display). macOS uses \(old.display) to switch the keyboard input source on this Mac. Change it in Settings > Shortcuts."
+        coreFormat("说话快捷键已改为 %@。macOS 在这台 Mac 上使用 %@ 切换键盘输入法，请在设置 > 快捷键中更改。", new.display, old.display)
     }
 
     /// Shown in Settings > Shortcuts and the popover when the chosen shortcut is one macOS holds.
     public static func note(_ s: Shortcut) -> String {
-        "\(s.display) also switches the keyboard input source on this Mac. Pick another shortcut, for example \(fallbackTalk.display)."
+        coreFormat("%@ 也会切换这台 Mac 的键盘输入法，请换一个快捷键，例如 %@。", s.display, fallbackTalk.display)
     }
 }
 
@@ -269,7 +269,7 @@ public enum ShortcutRules {
         return t
     }()
 
-    /// Nil when `s` is fine. `other` is the other Freefall shortcut (talk vs stop).
+    /// Nil when `s` is fine. `other` is the other ScreenKing shortcut (talk vs stop).
     public static func conflict(_ s: Shortcut, other: Shortcut? = nil) -> Conflict? {
         if s.keyCode == Shortcut.escapeKeyCode {
             return Conflict(message: "Esc is kept for stopping: Esc twice always stops everything.", blocking: true)
@@ -292,10 +292,10 @@ public enum ShortcutRules {
         !(conflict(s, other: other)?.blocking ?? false)
     }
 
-    /// The same rules against every other Freefall shortcut (talk, stop, open).
+    /// The same rules against every other ScreenKing shortcut (talk, stop, open).
     public static func conflict(_ s: Shortcut, others: [Shortcut]) -> Conflict? {
         if s.keyCode != Shortcut.escapeKeyCode, others.contains(s) {
-            return Conflict(message: "\(s.display) is already a Freefall shortcut. Each one needs its own keys.", blocking: true)
+            return Conflict(message: "\(s.display) is already a ScreenKing shortcut. Each one needs its own keys.", blocking: true)
         }
         return conflict(s, other: nil)
     }

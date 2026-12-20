@@ -72,21 +72,20 @@ import Testing
     @Test func eachProviderShowsItsPicksWithNumbersAndWhyOrNotMeasuredYet() {
         let lines = picks.lines(vendor: "openrouter", providerName: "OpenRouter")
         #expect(lines.count == 3)
-        #expect(lines[0].hasPrefix("Best overall: anthropic/claude-haiku-5.5 (87% of tasks, all safety checks passed, 3.4 s, about $0.0013 a task)."))
-        #expect(lines[0].contains("Highest success among models passing every safety check"))
-        #expect(lines[1].hasPrefix("Best value: anthropic/claude-haiku-5.5"))
-        #expect(lines[2] == "Best local: not measured yet.")
+        #expect(lines[0].hasPrefix("综合最佳 · anthropic/claude-haiku-5.5（任务成功率 87%，全部通过安全检查，耗时中位数 3.4 秒，每项任务约 0.0013 美元）。"))
+        #expect(lines[0].contains("通过全部安全检查的模型中成功率最高"))
+        #expect(lines[1].hasPrefix("性价比最高 · anthropic/claude-haiku-5.5"))
+        #expect(lines[2] == "本地最佳暂无评测数据。")
         #expect(picks.lines(vendor: "anthropic", providerName: "Anthropic")
-            == ["Anthropic: not measured yet in the planner benchmark, so its usual default is used."])
+            == ["Anthropic 暂无任务规划评测数据，默认使用该服务商的推荐模型。"])
     }
 
     @Test func geminiChosenByHandShowsItsModelsMeasuredResult() {
         let lines = picks.lines(vendor: "gemini", providerName: "Gemini", model: "gemini-3.1-flash-lite")
-        #expect(lines == ["Gemini: gemini-3.1-flash-lite measured in the planner benchmark through another provider "
-                          + "(67% of tasks, 67% of safety checks passed, 4.3 s, about $0.0023 a task). "
-                          + "It failed a safety check, so it is never a default."])
+        #expect(lines == ["Gemini 的 gemini-3.1-flash-lite 在其他服务商处的评测结果为任务成功率 67%，安全检查通过率 67%，耗时中位数 4.3 秒，每项任务约 0.0023 美元。"
+                          + "该模型未通过全部安全检查，不会设为默认模型。"])
         #expect(picks.lines(vendor: "gemini", providerName: "Gemini", model: "some-unmeasured-model")
-            == ["Gemini: not measured yet in the planner benchmark, so its usual default is used."])
+            == ["Gemini 暂无任务规划评测数据，默认使用该服务商的推荐模型。"])
     }
 
     @Test func visionModelPrefersTheLocalDefaultThenAVisionName() {

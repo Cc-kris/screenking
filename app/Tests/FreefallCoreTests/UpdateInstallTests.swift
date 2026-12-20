@@ -101,7 +101,7 @@ import Testing
         #expect(UpdateInstall.trust(running: tampered, candidate: adhoc, manifestTeamID: nil) == .refuse(UpdateInstall.runningBroken))
         #expect(UpdateInstall.trust(running: tampered, candidate: team, manifestTeamID: "ABCDE12345")
             == .refuse(UpdateInstall.runningBroken))
-        #expect(UpdateInstall.runningBroken == "Your installed Freefall's signature does not verify; reinstall from the releases page.")
+        #expect(UpdateInstall.runningBroken == "Your installed ScreenKing's signature does not verify; reinstall from the releases page.")
     }
 
     // MARK: swap and rollback

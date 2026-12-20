@@ -31,7 +31,7 @@ final class OverlayPanel: NSPanel {
     override var canBecomeKey: Bool { true }  // Esc on the confirmation pill
     override var canBecomeMain: Bool { false }
 
-    /// Input Freefall posted itself never reaches the pill: the agent cannot
+    /// Input ScreenKing posted itself never reaches the pill: the agent cannot
     /// answer its own question.
     override func sendEvent(_ event: NSEvent) {
         if Self.dropsInjected(event.type, event.cgEvent) { return }
@@ -94,10 +94,9 @@ struct OverlayRootView: View {
             }
             if model.visible && isMainDisplay {
                 if let reply = model.fixedReply {
-                    FixedReplyCard(text: reply)
+                    FixedReplyCard(text: reply, onClose: { model.clearReply() })
                         .frame(width: min(560, max(320, size.width - 48)), alignment: .center)
                         .position(x: size.width / 2, y: max(110, size.height - 110))
-                        .allowsHitTesting(false)
                 }
             }
             if model.visible && onThisScreen {
@@ -131,6 +130,9 @@ struct OverlayRootView: View {
         .onPreferenceChange(PillFrameKey.self) { r in
             model.pillRect = r.isNull ? nil : r.offsetBy(dx: origin.x, dy: origin.y)
         }
+        .onPreferenceChange(ReplyCloseFrameKey.self) { r in
+            if isMainDisplay { model.replyCloseRect = r.isNull ? nil : r.offsetBy(dx: origin.x, dy: origin.y) }
+        }
         .accessibilityHidden(model.confirm == nil)
     }
 
@@ -144,9 +146,26 @@ struct OverlayRootView: View {
 /// display. It is replaced when the user sends the next request.
 private struct FixedReplyCard: View {
     let text: String
+    let onClose: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("ScreenKing 回答").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.Palette.ink2)
+            HStack(spacing: 8) {
+                Text("ScreenKing 回复").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.Palette.ink2)
+                Spacer(minLength: 4)
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Theme.Palette.ink2)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("关闭回复")
+                .help("关闭回复")
+                .background(GeometryReader { geometry in
+                    Color.clear.preference(key: ReplyCloseFrameKey.self, value: geometry.frame(in: .named("overlay")))
+                })
+            }
             Text(text).font(.system(size: 14)).foregroundStyle(Theme.Palette.ink)
                 .lineLimit(5).fixedSize(horizontal: false, vertical: true)
         }
@@ -154,6 +173,14 @@ private struct FixedReplyCard: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.Palette.ink.opacity(0.12), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+    }
+}
+
+private struct ReplyCloseFrameKey: PreferenceKey {
+    static var defaultValue: CGRect = .null
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if !next.isNull { value = next }
     }
 }
 
@@ -239,7 +266,7 @@ struct PillContent: View {
                 ConfirmPill(summary: c.summary, remaining: c.remaining(at: time), total: c.total, hovering: c.hoverStart != nil,
                             onApprove: { model.answerConfirm(true, source: $0) }, onCancel: { model.answerConfirm(false) })
                     .onHover { model.hoverConfirm($0) }
-            } else if model.state != .idle && !model.labelText.isEmpty {
+            } else if model.showsLabelPill {
                 LabelPill(state: model.state, text: model.labelText, time: time, onStop: { model.onStop?() })
             }
         }
@@ -323,8 +350,10 @@ public final class OverlayController {
         let pill = model.pillRect?.insetBy(dx: -2, dy: -2)
         // The pill takes clicks once the pointer reaches it, so drive mode
         // treats it as a window on top even while the panel lets clicks through.
-        OwnWindows.setTakingClicks(pill.map { [$0] } ?? [])
-        let overPill = pill?.contains(pointer) ?? false
+        var clickTargets = pill.map { [$0] } ?? []
+        if let reply = model.replyCloseRect { clickTargets.append(reply) }
+        OwnWindows.setTakingClicks(clickTargets)
+        let overPill = clickTargets.contains { $0.contains(pointer) }
         for p in panels where p.ignoresMouseEvents == overPill {
             p.ignoresMouseEvents = !overPill
         }

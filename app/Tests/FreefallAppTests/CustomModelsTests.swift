@@ -31,4 +31,29 @@ import Testing
     changed.url = "https://other.example/v1"
     #expect(state.applyCustom(changed, key: "") != nil)
     #expect(state.custom.url == "https://models.example/v1")
+    state.chooseModel("OpenAI")
+    #expect(!state.brainArguments.contains("--custom-base-url"))
+    state.chooseModel("Custom")
+    #expect(state.model == "planner")
+    let reopened = AppState(store: state.defaults)
+    #expect(reopened.provider == "Custom")
+    #expect(reopened.brainProviderSpec == "custom-chat:planner")
+    #expect(reopened.brainArguments.contains("structured:custom-chat:judge"))
+    #expect(reopened.brainAccounts.contains(CustomModels.account))
+}
+
+@MainActor @Test func ownCustomBrainOnlyNeedsTheSelectedKeyWithLocalSpeech() {
+    let state = onboardingState()
+    state.provider = "Custom"
+    state.custom = CustomModels(url: "https://models.example/v1", vendor: "custom-chat", main: "planner", aux: "judge")
+    state.speechModel = "whisper:turbo"
+    state.keyIsSaved = { _ in true }
+    state.brainIsRunning = { true }
+    state.brainReportsSpecs = [state.custom.spec, state.custom.deciderSpec]
+    #expect(state.keyAccountsForBrain == [CustomModels.account])
+    #expect(state.recipients(includeLive: false) == ["models.example"])
+    state.brainReportsSpecs.append("gemini:other")
+    #expect(state.recipients(includeLive: false) == ["models.example", "Google"])
+    state.brainIsRunning = { false }
+    #expect(state.recipients(includeLive: false).contains("custom-chat"))
 }

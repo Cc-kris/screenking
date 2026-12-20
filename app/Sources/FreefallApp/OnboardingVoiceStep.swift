@@ -84,8 +84,8 @@ extension OnboardingView {
 
     var speechNote: String {
         state.speechModel.isEmpty
-            ? "Nothing downloads until you pick a model. You can continue without one and pick it later in Settings > Voice."
-            : "Your voice stays on this Mac, so Live mode stays off. The text of what you say still goes to your model."
+            ? "选择并下载本机语音模型后才会占用磁盘空间。也可以继续设置，稍后在「设置 > 语音」中选择。"
+            : "语音由这台 Mac 上的模型转成文字。本地实时模式会自动分句。识别后的文字仍会发给你选择的任务模型。"
     }
 
     func speechRow(_ m: LocalSpeechModel) -> some View {
@@ -98,7 +98,7 @@ extension OnboardingView {
                 .frame(width: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(m.name).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
+                    Text(zh(m.name)).font(.system(.body, weight: .semibold)).foregroundStyle(OB.ink)
                     Text(m.isDefault ? "推荐 · \(m.size)" : m.size).font(.callout).foregroundStyle(OB.ink2)
                 }
                 if case .downloading(let p) = s {
@@ -107,7 +107,7 @@ extension OnboardingView {
                         Text("正在下载 \(Int(p * 100))%").font(.callout.monospacedDigit()).foregroundStyle(OB.ink2)
                     }
                 } else if case .failed(let why) = s {
-                    Text(why).font(.callout).foregroundStyle(OB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(zh(why)).font(.callout).foregroundStyle(OB.ink).fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(zh(m.note)).font(.callout).foregroundStyle(OB.ink2).lineLimit(1)
                 }
@@ -166,7 +166,7 @@ extension OnboardingView {
             } else {
                 Button("使用") { state.speechModel = "" }
                     .buttonStyle(OBSecondaryButton())
-                    .obControl("Use cloud speech to text", hint: "Sends your voice with your request instead of keeping it on this Mac")
+                    .obControl("使用云端语音识别", hint: "将语音录音发送给所选云端语音服务商识别")
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)

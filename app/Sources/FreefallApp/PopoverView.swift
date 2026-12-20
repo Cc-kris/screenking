@@ -72,10 +72,6 @@ struct PopoverView: View {
 
     private var activity: some View {
         VStack(spacing: 0) {
-            if let a = state.answer {
-                Divider().overlay(P.hairline)
-                answerCard(a).padding(14)
-            }
             if let t = state.current {
                 Divider().overlay(P.hairline)
                 now(t).padding(14)
@@ -87,12 +83,12 @@ struct PopoverView: View {
 
     var statusText: (String, Color) {
         switch state.status {
-        case .off: return ("Not connected", P.ink3)
-        case .connecting: return ("Connecting", P.hold)
-        case .unreachable: return ("Not reachable", P.cutaway)
+        case .off: return ("未连接", P.ink3)
+        case .connecting: return ("正在连接", P.hold)
+        case .unreachable: return ("无法连接", P.cutaway)
         case .connected:
             let s = state.menuBarActivity.displayLabel
-            return s == .idle ? ("Ready", P.landed) : (s.word, s.dot)
+            return s == .idle ? ("就绪", P.landed) : (zh(s.word), s.dot)
         }
     }
 
@@ -119,7 +115,7 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 11)).foregroundStyle(P.hold)
-                Text(offer.note).font(T.callout).foregroundStyle(P.ink).fixedSize(horizontal: false, vertical: true)
+                Text(zh(offer.note)).font(T.callout).foregroundStyle(P.ink).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
@@ -141,7 +137,7 @@ struct PopoverView: View {
     var sending: some View {
         HStack(spacing: 6) {
             Circle().fill(P.canopy).frame(width: 6, height: 6)
-            Text(state.sendingText).font(T.callout).foregroundStyle(P.ink2).lineLimit(2)
+            Text(zh(state.sendingText)).font(T.callout).foregroundStyle(P.ink2).lineLimit(2)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
@@ -177,7 +173,7 @@ struct PopoverView: View {
                 .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(state.listening ? "Stop listening" : "Talk")
+            .accessibilityLabel(state.listening ? "停止聆听" : "说话")
             .disabled(state.wantsContinuous || state.live)
             .help("按住 \(state.companion.talk.display) 说话")
             TextField("告诉 ScreenKing 要做什么", text: $state.draft)
@@ -286,14 +282,14 @@ struct PopoverView: View {
     func answerCard(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(text: state.answerIsProblem ? "问题详情" : "回答",
-                          trailing: AnyView(Button("关闭") { state.answer = nil }.buttonStyle(LinkButton())))
+                          trailing: AnyView(Button("关闭") { state.dismissAnswer() }.buttonStyle(LinkButton())))
             Text(text).font(T.body).foregroundStyle(P.ink).lineLimit(6).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
                 Button("复制") { state.copyAnswer() }.buttonStyle(SecondaryButton())
                 if !state.answerIsProblem {  // an error is for reading, never for typing into an app
                     Button("插入") { state.insertAnswer() }.buttonStyle(SecondaryButton())
-                        .help("Types the answer into the field you were in, through the safety checks, in the current mode.")
+                        .help("通过安全检查，将回复输入到原来的输入框，并遵循当前执行模式。")
                 } else {
                     Button("复制报告") { state.copyReport() }.buttonStyle(SecondaryButton())
                         .help(DiagnosticReport.contents)
@@ -304,12 +300,20 @@ struct PopoverView: View {
         }
         .padding(10)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(P.surfaceSunken))
+        .onChange(of: state.answerUntil) { _, expiry in
+            guard let expiry else { return }
+            let delay = max(0, expiry.timeIntervalSinceNow)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard state.answerUntil == expiry else { return }
+                state.expireAnswerIfNeeded()
+            }
+        }
     }
 
     func now(_ t: TaskRecord) -> some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(text: "Now")
+                SectionHeader(text: "当前任务")
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         Text(t.title).font(T.headline).foregroundStyle(P.ink).lineLimit(1)

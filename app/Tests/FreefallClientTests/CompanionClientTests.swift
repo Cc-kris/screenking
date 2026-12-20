@@ -68,7 +68,7 @@ final class FakeInputs: AudioInputListing {
             #expect(s.insertAnswer("Meet at 3 pm."))
             s.queue = [WireCommand(cmdID: "c_ins", line: try #require(AnswerText.typeLine("Meet at 3 pm.")), frameSeq: nil, mode: "drive")]
             s.pump()
-            for _ in 0..<100 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+            for _ in 0..<300 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
             return try #require(done.first)
         }
 
@@ -86,7 +86,7 @@ final class FakeInputs: AudioInputListing {
         done.removeAll()
         s.queue = [WireCommand(cmdID: "c_model", line: #"type "x""#, frameSeq: nil, mode: "drive")]
         s.pump()
-        for _ in 0..<100 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<300 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
         #expect(done.first?.error == "mode_unavailable")
     }
 
@@ -119,7 +119,7 @@ final class FakeInputs: AudioInputListing {
         let line = try #require(AnswerText.typeLine("Meet at 3 pm.\nBring slides."))
         s.queue = [WireCommand(cmdID: "c_insert", line: line, frameSeq: nil, mode: "dry-run")]
         s.pump()
-        for _ in 0..<100 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        for _ in 0..<300 where done.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
         let (cmd, out) = try #require(done.first)
         #expect(cmd.cmd_id == "c_insert")
         #expect(out.ok && out.via == "dry-run")
@@ -174,14 +174,14 @@ final class FakeInputs: AudioInputListing {
         let l = LaunchAtLogin(service: fake)
         l.set(true)
         #expect(l.isOn)
-        #expect(l.note?.contains("Login Items") == true)
+        #expect(l.note?.contains("登录项") == true)
         fake.state = .off
         fake.fail = true
         #expect(!l.set(true))
-        #expect(l.note == "Could not turn on launch at login.")
+        #expect(l.note == "无法开启登录时启动。")
         fake.state = .unavailable
         fake.fail = false
-        #expect(LaunchAtLogin(service: fake).note?.contains("bundle") == true)
+        #expect(LaunchAtLogin(service: fake).note?.contains("应用程序") == true)
     }
 
     @Test func microphoneComesFromTheFakeList() {

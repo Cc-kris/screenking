@@ -115,8 +115,8 @@ public final class LaunchAtLogin {
     public var note: String? {
         if let lastError { return lastError }
         switch service.state {
-        case .needsApproval: return "Approve Freefall in System Settings > General > Login Items."
-        case .unavailable: return "Available once Freefall runs as an app from its bundle."
+        case .needsApproval: return "请在「系统设置 > 通用 > 登录项」中允许 ScreenKing。"
+        case .unavailable: return "请从“应用程序”文件夹中的 ScreenKing 启动此功能。"
         default: return nil
         }
     }
@@ -129,7 +129,7 @@ public final class LaunchAtLogin {
             if !on, isOn { try service.unregister() }
             return true
         } catch {
-            lastError = on ? "Could not turn on launch at login." : "Could not turn off launch at login."
+            lastError = on ? "无法开启登录时启动。" : "无法关闭登录时启动。"
             return false
         }
     }

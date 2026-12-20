@@ -412,6 +412,7 @@ class Brain:
         # no done is judged from, a frame that arrived before the hold.
         self.frames_held = frames_held
         self._verify_held: str | None = None  # why the last done check was not judged
+        self._verify_error: str | None = None
         self.frame_ready = frame_ready
         # Reads and activates the frontmost app (act/focus.py); the CLI sets
         # it in live mode. None: keyboard lines are never refocused.
@@ -591,16 +592,21 @@ class Brain:
             return None
         return Mapping.for_frame(frame).to_shot(gx, gy)
 
-    async def _decide(self, questions, *, text: str, images=()) -> list | None:
+    async def _decide(self, questions, *, text: str, images=(), final_check=False) -> list | None:
         if self.decider is None:
             return None
         t0 = time.perf_counter()
         try:
             # asyncio.timeout, not wait_for: on Python 3.11 wait_for drops a
             # cancel that lands as the answer arrives (tests/test_no_wait_for.py).
-            async with asyncio.timeout(8.0):
+            # Only the final, read-only check can wait for a slower custom
+            # gateway. Keep risk checks and speculative decisions responsive.
+            custom = getattr(self.decider, "name", "").startswith("structured:custom-")
+            async with asyncio.timeout(30.0 if final_check and custom else 8.0):
                 answers = await self.decider.decide(questions, text=text, images=list(images))
         except Exception as exc:
+            if final_check:
+                self._verify_error = f"step_done failed ({type(exc).__name__})"
             self.print(f"decide {','.join(q.name for q in questions)} failed: {type(exc).__name__}: {str(exc)[:120]}")
             self._log("decision_error", questions=[q.name for q in questions], error=str(exc)[:300])
             return None
@@ -2309,6 +2315,7 @@ class Brain:
             self.feedback.append(f"You wrote done, but {why}. Check the screen and continue, or say what went wrong.")
             return 0.0
         self._verify_held = None
+        self._verify_error = None
         if self._frames_held_now() and (why := await self._wait_frames()) is not None:
             self.print(f"done not judged: the app is holding screen frames ({why})")
             self._verify_held = why
@@ -2320,6 +2327,7 @@ class Brain:
             [dq.step_done()],
             text=f"Task: {self.task}\nExpected effect: {summary}" + await self._app_state(frame),
             images=[frame],
+            final_check=True,
         )
         if not answers or answers[0].probability is None:
             return None
@@ -2515,7 +2523,12 @@ class Brain:
             if self._done_summary is not None:
                 summary = self._done_summary
                 acted = self._last_mutating_cmd is not None
-                if (self.cfg.verify_done or acted) and await self._settle():
+                # An app-client turn that only answers, inspects, or points has
+                # no screen effect to verify. Asking the auxiliary model to
+                # verify such a reply can turn a successful answer into a
+                # timeout or "unverified" failure. Keep CLI behavior intact.
+                verify_result = self.cfg.verify_done and (acted or not self.cfg.app_client)
+                if (verify_result or acted) and await self._settle():
                     # The done turn's own action changed nothing on screen
                     # (public #624): that is not done, whatever the summary says.
                     self.print("done refused: the last action changed nothing on screen")
@@ -2533,16 +2546,16 @@ class Brain:
                     result.status, result.summary = "unverified", summary
                     result.error = "model said done but its last action changed nothing on screen (no turns left)"
                     break
-                p = await self._verify_done(summary) if self.cfg.verify_done else None
+                p = await self._verify_done(summary) if verify_result else None
                 result.verified_p = p
-                if self.cfg.verify_done and not self.cfg.dry_run and p is None:
+                if verify_result and not self.cfg.dry_run and p is None:
                     # The action may have succeeded. A missing verdict is no reason to repeat it.
                     result.status, result.summary = "unverified", summary
                     result.error = (
                         f"model said done but the app held the screen until the deadline ({self._verify_held}), "
                         "so it was not checked"
                         if self._verify_held
-                        else "model said done but step_done returned no verdict"
+                        else self._verify_error or "model said done but step_done returned no verdict"
                     )
                     break
                 if p is not None and p < self.cfg.done_threshold:

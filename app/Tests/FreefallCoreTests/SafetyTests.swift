@@ -51,7 +51,7 @@ import Testing
             (ObservedInput(kind: .scroll, time: 4), true),
             (ObservedInput(kind: .keyUp, keyCode: 0, time: 5), true),
         ])
-        #expect(d == [.ignore, .interrupt, .interrupt, .interrupt, .ignore])
+        #expect(d == [.ignore, .interrupt, .ignore, .ignore, .ignore])
         #expect(a.idleFor(now: 6) == 1)
     }
 
@@ -118,7 +118,7 @@ import Testing
             (ObservedInput(kind: .mouseMove, time: 1.55), true),
             (ObservedInput(kind: .mouseMove, time: 1.6), true),
         ])
-        #expect(d == [.ignore, .ignore, .ignore, .interrupt])
+        #expect(d == [.ignore, .ignore, .ignore, .ignore])
     }
 
     @Test func escapeTwiceKillsEvenWhenIdle() {
@@ -129,6 +129,19 @@ import Testing
             (ObservedInput(kind: .keyDown, keyCode: esc, time: 1.4), false),
         ])
         #expect(d == [.ignore, .killAll])
+    }
+
+    @Test func incidentalMouseInputDoesNotInterruptBusyTask() {
+        var a = InputArbiter()
+        let d = run(&a, [
+            (ObservedInput(kind: .mouseMove, time: 1, x: 20, y: 20), true),
+            (ObservedInput(kind: .mouseDown, time: 2), true),
+            (ObservedInput(kind: .mouseUp, time: 2.1), true),
+            (ObservedInput(kind: .mouseDrag, time: 3), true),
+            (ObservedInput(kind: .scroll, time: 4), true),
+            (ObservedInput(kind: .keyDown, keyCode: 0, time: 5), true),
+        ])
+        #expect(d == [.ignore, .ignore, .ignore, .ignore, .ignore, .interrupt])
     }
 
     @Test func staleTargets() {

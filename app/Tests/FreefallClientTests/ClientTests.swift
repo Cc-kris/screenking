@@ -695,13 +695,13 @@ import Testing
         tap.onDecision = { d, _ in seen.append(d) }
         // our own click: ignored
         tap.handle(UserInputTap.observe(.leftMouseDown, event(.leftMouseDown, tag: Freefall.eventTag), time: 1)!)
-        // user's click while busy: interrupt
+        // User mouse input does not interrupt a running task.
         tap.handle(UserInputTap.observe(.leftMouseDown, event(.leftMouseDown), time: 1.1)!)
         busy = false
         // Esc twice within 1 s while idle: kill
         tap.handle(UserInputTap.observe(.keyDown, event(.keyDown, key: 53), time: 2.0)!)
         tap.handle(UserInputTap.observe(.keyDown, event(.keyDown, key: 53), time: 2.5)!)
-        #expect(seen == [.interrupt, .killAll])
+        #expect(seen == [.killAll])
     }
 
     func flagsEvent(_ flags: CGEventFlags) -> CGEvent {
@@ -957,6 +957,41 @@ import Testing
         #expect(b.visible(at: 11.0) == b.text.count)
         #expect(b.opacity(at: 11.0) == 1)
         #expect(b.expired(at: 20))
+    }
+
+    @Test @MainActor func spokenReplyUsesOnlyTheFixedAnswerCard() {
+        let model = BuddyModel()
+        model.set(state: .error, text: "请求失败")
+        model.say("只显示一次")
+        #expect(model.fixedReply == "只显示一次")
+        #expect(model.bubble == nil)
+        #expect(!model.showsLabelPill)
+    }
+
+    @Test @MainActor func statusPillRemainsVisibleWithoutAReplyCard() {
+        let model = BuddyModel()
+        model.set(state: .working, text: "正在执行")
+        #expect(model.showsLabelPill)
+        model.say("任务已完成")
+        #expect(!model.showsLabelPill)
+        model.clearReply()
+        #expect(model.showsLabelPill)
+    }
+
+    @Test @MainActor func fixedReplyExpiresAfterThirtySecondsAndRefreshesOnNewReply() {
+        let model = BuddyModel()
+        var now = 100.0
+        model.clock = { now }
+        model.say("第一条")
+        model.advance(pointer: .zero, now: 129.99)
+        #expect(model.fixedReply == "第一条")
+
+        now = 120
+        model.say("第二条")
+        model.advance(pointer: .zero, now: 149.99)
+        #expect(model.fixedReply == "第二条")
+        model.advance(pointer: .zero, now: 150)
+        #expect(model.fixedReply == nil)
     }
 
     @Test func keyboardLayoutResolvesNamedKeysToFixedCodes() {
